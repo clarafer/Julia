@@ -250,9 +250,10 @@ function play(){audio.play().catch(()=>{})}
 function silence(){window.ClaraVoice?.stop();window.speechSynthesis?.cancel();audio.pause()}
 function speak(){
  if(paused)return
- if(window.ClaraVoice){ClaraVoice.say(cue());return}
+ const spoken=cue().replace(/\banelares\b/gi,'aneláres')
+ if(window.ClaraVoice){ClaraVoice.say(spoken);return}
  if(!window.speechSynthesis)return
- const voice=new SpeechSynthesisUtterance(cue())
+ const voice=new SpeechSynthesisUtterance(spoken)
  voice.lang='pt-PT';voice.rate=mode?.84:.96
  const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()=='pt-pt')
  if(v)voice.voice=v
