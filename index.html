@@ -48,21 +48,32 @@ function daisy(x,y,r){
 function fixedPic(e,night){
  const id=e.id
  const dot=(x,y,area=false)=>'<g transform="translate('+x+' '+y+')">'+(area?'<circle r="23" fill="#087568" opacity=".23"/>':'')+'<circle r="10" stroke="#fffdf1" stroke-width="3.5" fill="#006962"/><circle r="4" fill="#ffdb67"/></g>'
- if(marks[id]){
- let [x,y]=marks[id]
- let svg=night?motion(93,0).replace('viewBox="-210 0 420 420"','viewBox="-202 0 404 420"'):motion(0,0).replace('viewBox="-210 0 420 420"','viewBox="-185 26 370 370"')
- if(night)svg=svg.replace('#fff0d4','#101f36').replace('#ffddac','#273e61').replace('fill="#1d3049"','fill="#7182af"')
+
+ if(night)return nightPhoto(e,dot)
+ const [x,y]=marks[id]
+ const svg=motion(0,0).replace('viewBox="-210 0 420 420"','viewBox="-185 26 370 370"')
  return svg.replace('</svg>',dot(x,y)+(x?dot(-x,y):'')+'</svg>')
- }
- let base='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="warm" x2=".8" y2="1"><stop stop-color="#ffe4ba"/><stop offset="1" stop-color="#f2a47e"/></linearGradient></defs><circle cx="210" cy="210" r="194" fill="#263e61"/>'
- if(id=='GV20')return base+'<path d="M170 333Q210 413 250 333M86 184C30 146 40 256 84 247M334 184C390 146 380 256 336 247" fill="#fcc39a"/><ellipse cx="210" cy="209" rx="138" ry="161" fill="#632e23"/><path d="M210 206Q370 206 249 65M210 206Q57 193 171 64M210 206Q84 238 195 354M210 206Q337 238 223 354" fill="none" stroke="#a7542d" stroke-width="6"/><path d="M78 187H342M210 70V352" stroke="#ffe0a6" stroke-dasharray="6 7" stroke-width="2"/>'+dot(210,187)+'</svg>'
- if(id=='CV17')return base+'<path d="M146 32Q169 107 109 118L50 138Q20 145 22 357H398Q400 145 370 138L311 118Q251 107 274 32Q210 104 146 32" fill="url(#warm)"/><path d="M32 154L100 122Q210 225 320 122L388 154L402 366H18Z" fill="#627baa"/><path d="M96 124Q210 225 324 124M122 126Q167 120 202 142M298 126Q253 120 218 142" stroke="#ffdda5" stroke-width="5" fill="none"/><path d="M210 148V315" stroke="#ffebce" stroke-width="2" stroke-dasharray="5 6"/><path d="M101 123L168 202L210 179L252 202L319 123" stroke="#ffdda5" fill="none" stroke-width="4"/>'+[67,127,293,353].map((x,k)=>daisy(x,222+k%2*34,1.3)+daisy(x,302+k%2*34,1)).join('')+dot(210,249)+'</svg>'
- const back=id=='LI4'
- let hand='<path d="M153 402L156 337Q107 293 89 246L53 177Q44 147 71 152Q90 157 117 202Q129 217 127 183L115 65C112 27 152 26 155 63L168 157L167 36C167 2 207 2 208 36L214 153L221 50C225 17 260 19 261 53L258 166L275 97C283 68 315 76 312 103L303 245Q301 300 266 337L270 402Z" fill="url(#warm)" stroke="#914832" stroke-width="3"/>'
- if(back)hand+=[[136,60],[188,33],[241,48],[293,99],[66,169]].map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="11" ry="15" fill="#d57366"/>').join('')+'<path d="M143 133L175 261M197 138L206 246M240 142L234 256" stroke="#d78963" fill="none" stroke-width="3"/>'
- else hand+='<path d="M121 205Q201 247 164 305M130 198Q208 194 268 250M161 175Q230 202 301 179M157 337Q219 346 266 337M156 349Q211 361 266 349M122 110l31 -3M174 96h29M225 109l28 2M278 135l24 4" stroke="#c67858" fill="none" stroke-width="3"/>'
- return base+'<g transform="'+(e.left?'translate(420 0) scale(-1 1)':'translate(0 0)')+'">'+hand+dot(...e.xy,e.zone)+'</g></svg>'
 }
+const nightLocations={
+ 17:[[586,422],[711,434]],18:[[512,411],[779,418]],19:[[426,437],[851,449]],
+ 20:[[403,471],[866,483]],72:[[647,429]],21:[[518,575],[772,588]],50:[[449,749],[823,756]],
+ LI4:[[985,591]],lung:[[345,480]],heart:[[469,524]],diaphragm:[[407,581]],solar:[[337,573]],
+ PC8:[[298,526]],HT7:[[409,829]],stomach:[[257,635]],liver:[[447,627]],kidney:[[347,663]],
+ gut:[[356,747]],LU9:[[239,811]],PC7:[[323,821]],GV20:[[467,389]],CV17:[[1325,811]]
+}
+function nightPhoto(e,dot){
+ const id=e.id,face=!!marks[id],top=id==='GV20',chest=id==='CV17',back=id==='LI4'
+ const hand=!face&&!top&&!chest,flip=hand&&(e.left||(e.swap&&elapsed>=step/2))
+ const sheet=face?0:hand?1:2
+ const [x,y,size]=face?[0,0,1254]:top?[1,1,885]:chest?[889,1,885]:[back?632:5,51,617]
+ const span=hand?900:size,scale=420/span
+ const dx=(span-size)/2-x,dy=-y
+ const src='anim/noite'+sheet+'.webp'
+ const picture='<image href="'+src+'" x="'+dx+'" y="'+dy+'" width="'+(sheet===2?1774:1254)+'" height="'+(sheet===2?887:1254)+'"/>'
+ const dots=nightLocations[id].map(([a,b])=>dot((a+dx)*scale,(b+dy)*scale,e.zone)).join('')
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420"><defs><clipPath id="nightMask"><rect x="'+(hand?69:4)+'" y="4" width="'+(hand?282:412)+'" height="412" rx="28"/></clipPath></defs><g clip-path="url(#nightMask)"><g transform="'+(flip?'translate(420 0) scale(-1 1)':'translate(0 0)')+'"><g transform="scale('+scale+')">'+picture+'</g>'+dots+'</g></g></svg>'
+}
+
 const facePoint=(id,title,voice)=>[title,voice,0,{...D[id-1][3]}]
 function point(id,title,objetivo,voice,xy,zone=false,left=false){
  return [title,voice,0,{id,objetivo,xy,zone,left,swap:!!xy&&!['heart','liver','stomach'].includes(id)}]
@@ -318,7 +329,7 @@ function draw(announce=true){
  if(fixed)main.querySelector('#demo').innerHTML=fixedPic(item,mode);last=performance.now();paint();if(announce)speak();scrollTo(0,0)
 }
 function paint(){
- if(mode&&active[pos][3].swap&&elapsed>=step/2&&phase<Math.floor(step/20)){phase=5;speak()}
+ if(mode&&active[pos][3].swap&&elapsed>=step/2&&phase<Math.floor(step/20)){phase=5;main.querySelector('#demo').innerHTML=fixedPic(active[pos][3],true);speak()}
  if(!mode&&active[pos][3]?.etapas&&phase!==Math.floor(elapsed/10)){phase=Math.floor(elapsed/10);speak()}
  let s=Math.max(0,Math.ceil(step-elapsed)),q=elapsed/step
  main.querySelector('.time b').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
