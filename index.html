@@ -816,7 +816,20 @@ function tambourine(el,t){
  <g clip-path="url(#frame34)">${rest?'<image href="anim/0.webp" x="-200" y="-200" width="400" height="300"/>':
  face+hand(side===1)+'<g transform="translate(100 0) scale(-1 1)">'+hand(side===0)+'</g>'}</g></svg>`
 }
+function brush(el,t){
+ if(el.frameKey!=='brush89'){
+  el.frameKey='brush89'
+  el.innerHTML='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="crop89"><rect x="1" y="1" width="98" height="98" rx="6"/></clipPath></defs><g clip-path="url(#crop89)"><image href="anim/12.webp" x="-100" y="-200" width="300" height="300" preserveAspectRatio="none"/><g class="guide89"><circle r="1.7" fill="#006962" stroke="#fff9dc" stroke-width=".52"/><circle r=".75" fill="#ffdb67"/></g></g></svg>'
+ }
+ // Mirror the user's right. Trace each fold upwards, then start on the opposite side.
+ const side=t%5<2.5?1:-1
+ const u=Math.max(0,Math.min(1,(t%2.5-.2)/1.95))
+ const p=u*u*(3-2*u)
+ const x=51.25+side*(7.5-.5*p-2.7*p*p),y=56.4-6.6*p
+ el.querySelector('.guide89').setAttribute('transform','translate('+x+' '+y+')')
+}
 function illustrate(id,t){
+ if(id===89)return brush(main.querySelector('#demo'),t)
  if(id===34)return tambourine(main.querySelector('#demo'),t)
  if(id===31)return tongue(main.querySelector('#demo'),t)
  if(id===4)return owl(main.querySelector('#demo'),t)
