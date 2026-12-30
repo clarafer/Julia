@@ -12,13 +12,46 @@
 <meta property="og:title" content="Júlia — Um miminho por dia">
 <meta property="og:description" content="Sem obrigações. Sem anúncios. Sem culpas. Só tu e o miminho da Júlia.">
 <meta property="og:image" content="https://clarafer.github.io/Julia/gata-512.png">
+
 <script>
-let invitation=null
-window.addEventListener('beforeinstallprompt',event=>{
- event.preventDefault()
- invitation=event
- if(document.readyState!=='loading')refresh()
-})
+(()=>{
+ let offer=null,busy=false,installed=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ let direct=typeof navigator.install==='function'
+ function refresh(){
+  const b=document.querySelector('#install')
+  if(!b)return
+  b.hidden=installed||busy||!(offer||direct)
+  b.onclick=install
+ }
+ async function install(){
+  if(installed||busy||!(offer||direct))return
+  const prompt=offer
+  offer=null
+  busy=true
+  refresh()
+  const msg=document.querySelector('#installStatus')
+  if(msg)msg.hidden=true
+  try{
+   if(prompt){await prompt.prompt();await prompt.userChoice}
+   else await navigator.install()
+  }catch(e){
+   if(!prompt)direct=false
+   if(msg&&e.name!=='AbortError'&&!installed){
+    msg.textContent='O navegador não conseguiu iniciar a instalação. Podes abrir a Júlia diretamente.'
+    msg.hidden=false
+   }
+  }finally{busy=false;refresh()}
+ }
+ window.addEventListener('beforeinstallprompt',e=>{
+  if(installed)return
+  e.preventDefault()
+  offer=e
+  refresh()
+ })
+ window.addEventListener('appinstalled',()=>{installed=true;offer=null;refresh()})
+ window.refreshJuliaInstall=refresh
+ document.addEventListener('DOMContentLoaded',refresh)
+})()
 </script>
 <style>
 *{box-sizing:border-box}
@@ -32,7 +65,7 @@ strong{color:#ac321f}
 .chorus{font:bold 1.24em/1.35 Georgia,serif;border-left:4px solid #efa72f;padding-left:17px}
 .end{font:bold 1.36em/1.25 Georgia,serif}
 button,a{font:700 1em system-ui;cursor:pointer;color:inherit;text-underline-offset:4px}
-button{color:#fff5da;background:#b63621;border:0;padding:16px 25px;border-radius:50px}
+[hidden]{display:none!important}#install[hidden]+a,button{color:#fff5da;background:#b63621;border:0;padding:16px 25px;border-radius:50px;text-decoration:none}
 button:hover{background:#952818}
 nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
 aside{margin-top:16px;padding:15px;background:#ffe4ad;border-radius:15px;font-size:16px}
@@ -52,35 +85,8 @@ aside{margin-top:16px;padding:15px;background:#ffe4ad;border-radius:15px;font-si
 <p class="chorus">Sem obrigações.<br>Sem anúncios.<br>Sem culpas.</p>
 <p class="end"><strong>Só tu e o miminho da Júlia.</strong></p>
 <nav><button id="install" hidden>Instalar a Júlia</button><a href="../">Abrir a Júlia</a></nav>
-<aside role="status" hidden></aside>
+<aside id="installStatus" role="status" hidden></aside>
 </section>
 </main>
-<script>
-const button=document.querySelector('#install'), note=document.querySelector('aside')
-const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
-function refresh(){
- button.hidden=!!standalone
- button.textContent=invitation?'Instalar a Júlia':'Como instalar a Júlia'
-}
-function help(){
- note.hidden=false
- note.textContent=ios?'Abre esta página no Safari. Toca em Partilhar, escolhe Adicionar ao ecrã principal e confirma em Adicionar. Se aparecer a opção Abrir como aplicação web, ativa-a.':'Abre esta página no Chrome. No menu ⋮, procura Instalar aplicação ou Adicionar ao ecrã principal e confirma. Se não aparecer, podes usar Abrir a Júlia sem instalar.'
- note.scrollIntoView({block:'nearest'})
-}
-button.onclick=async()=>{
- if(!invitation){help();return}
- const request=invitation
- invitation=null
- note.hidden=true
- try{await request.prompt();await request.userChoice}catch{help()}
- refresh()
-}
-window.addEventListener('appinstalled',()=>{
- button.remove()
- note.hidden=false
- note.textContent='A Júlia foi instalada. Procura a gata preta nas tuas aplicações.'
-})
-refresh()
-</script>
+
 </body></html>
