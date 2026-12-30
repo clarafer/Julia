@@ -15,42 +15,70 @@
 
 <script>
 (()=>{
- let offer=null,busy=false,installed=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
- let direct=typeof navigator.install==='function'
+ const standalone=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ let offer=null,busy=false,accepted=false,direct=typeof navigator.install==='function',timer,attempt=0
+ const android=/Android/i.test(navigator.userAgent)
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ const fallback=android?'No Chrome, toca em ⋮ e procura «Instalar aplicação» ou «Adicionar ao ecrã principal». Se abriste este link noutra aplicação, abre-o primeiro no Chrome.':ios?'No Safari, toca em Partilhar e escolhe «Adicionar ao ecrã principal».':'Procura a opção de instalação no menu do navegador.'
+ function status(text){
+  const msg=document.querySelector('#installStatus')
+  if(msg){msg.textContent=text;msg.hidden=!text}
+ }
  function refresh(){
   const b=document.querySelector('#install')
   if(!b)return
-  b.hidden=installed||busy||!(offer||direct)
+  b.hidden=standalone||accepted||!(busy||offer||direct)
+  b.disabled=busy
+  b.textContent=busy?'A aguardar confirmação…':'Instalar a Júlia'
   b.onclick=install
+  const alt=document.querySelector('#installHelp')
+  if(alt){alt.hidden=standalone||accepted||busy||!b.hidden;alt.textContent=fallback}
+ }
+ function confirmed(){
+  clearTimeout(timer);accepted=true;busy=false;offer=null;attempt++
+  refresh()
+  status('Pedido aceite. A instalação pode demorar um pouco. Procura «Júlia» na lista de aplicações.')
  }
  async function install(){
-  if(installed||busy||!(offer||direct))return
-  const prompt=offer
-  offer=null
-  busy=true
+  if(standalone||accepted||busy||!(offer||direct))return
+  const prompt=offer,token=++attempt
+  offer=null;busy=true
   refresh()
-  const msg=document.querySelector('#installStatus')
-  if(msg)msg.hidden=true
+  status('Confirma a instalação na janela do navegador.')
+  timer=setTimeout(()=>{
+   if(token!==attempt||!busy)return
+   attempt++;busy=false;direct=false;refresh()
+   status('Se a janela não abriu, tenta pelo menu do navegador.'+(document.querySelector('#installHelp')?'':' '+fallback))
+  },12000)
   try{
-   if(prompt){await prompt.prompt();await prompt.userChoice}
-   else await navigator.install()
-  }catch(e){
-   if(!prompt)direct=false
-   if(msg&&e.name!=='AbortError'&&!installed){
-    msg.textContent='O navegador não conseguiu iniciar a instalação. Podes abrir a Júlia diretamente.'
-    msg.hidden=false
+   if(prompt){
+    const result=await prompt.prompt()
+    const choice=result?.outcome?result:await prompt.userChoice
+    if(choice?.outcome==='accepted'){confirmed();return}
+    if(token===attempt)status('Instalação cancelada.')
+   }else{
+    await navigator.install()
+    confirmed();return
    }
-  }finally{busy=false;refresh()}
+  }catch(e){
+   if(token!==attempt)return
+   direct=false
+   status((e.name==='AbortError'?'Instalação não confirmada.':'Não foi possível iniciar a instalação.')+(document.querySelector('#installHelp')?'':' '+fallback))
+  }finally{
+   if(token===attempt){clearTimeout(timer);busy=false;refresh()}
+  }
  }
  window.addEventListener('beforeinstallprompt',e=>{
-  if(installed)return
-  e.preventDefault()
-  offer=e
-  refresh()
+  if(standalone||accepted)return
+  e.preventDefault();offer=e;refresh()
  })
- window.addEventListener('appinstalled',()=>{installed=true;offer=null;refresh()})
+ window.addEventListener('appinstalled',confirmed)
  window.refreshJuliaInstall=refresh
  document.addEventListener('DOMContentLoaded',refresh)
+ if('serviceWorker' in navigator){
+  const manifest=document.querySelector('link[rel="manifest"]')
+  navigator.serviceWorker.register(new URL('sw.js',manifest.href)).catch(()=>{})
+ }
 })()
 </script>
 <style>
@@ -65,7 +93,7 @@ strong{color:#ac321f}
 .chorus{font:bold 1.24em/1.35 Georgia,serif;border-left:4px solid #efa72f;padding-left:17px}
 .end{font:bold 1.36em/1.25 Georgia,serif}
 button,a{font:700 1em system-ui;cursor:pointer;color:inherit;text-underline-offset:4px}
-[hidden]{display:none!important}#install[hidden]+a,button{color:#fff5da;background:#b63621;border:0;padding:16px 25px;border-radius:50px;text-decoration:none}
+[hidden]{display:none!important}button[hidden]{display:none!important}#install[hidden]+a,button{color:#fff5da;background:#b63621;border:0;padding:16px 25px;border-radius:50px;text-decoration:none}
 button:hover{background:#952818}
 nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
 aside{margin-top:16px;padding:15px;background:#ffe4ad;border-radius:15px;font-size:16px}
@@ -86,6 +114,7 @@ aside{margin-top:16px;padding:15px;background:#ffe4ad;border-radius:15px;font-si
 <p class="end"><strong>Só tu e o miminho da Júlia.</strong></p>
 <nav><button id="install" hidden>Instalar a Júlia</button><a href="../">Abrir a Júlia</a></nav>
 <aside id="installStatus" role="status" hidden></aside>
+<p hidden id="installHelp" style="font-size:15px;margin-top:16px"></p>
 </section>
 </main>
 

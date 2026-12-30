@@ -1,42 +1,70 @@
 <!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Júlia — Um miminho por dia</title><link rel="icon" href="./gata-192.png"><link rel="apple-touch-icon" href="./gata-180.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#fff0d4"><meta name="apple-mobile-web-app-title" content="Júlia">
 <script>
 (()=>{
- let offer=null,busy=false,installed=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
- let direct=typeof navigator.install==='function'
+ const standalone=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ let offer=null,busy=false,accepted=false,direct=typeof navigator.install==='function',timer,attempt=0
+ const android=/Android/i.test(navigator.userAgent)
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ const fallback=android?'No Chrome, toca em ⋮ e procura «Instalar aplicação» ou «Adicionar ao ecrã principal». Se abriste este link noutra aplicação, abre-o primeiro no Chrome.':ios?'No Safari, toca em Partilhar e escolhe «Adicionar ao ecrã principal».':'Procura a opção de instalação no menu do navegador.'
+ function status(text){
+  const msg=document.querySelector('#installStatus')
+  if(msg){msg.textContent=text;msg.hidden=!text}
+ }
  function refresh(){
   const b=document.querySelector('#install')
   if(!b)return
-  b.hidden=installed||busy||!(offer||direct)
+  b.hidden=standalone||accepted||!(busy||offer||direct)
+  b.disabled=busy
+  b.textContent=busy?'A aguardar confirmação…':'Instalar a Júlia'
   b.onclick=install
+  const alt=document.querySelector('#installHelp')
+  if(alt){alt.hidden=standalone||accepted||busy||!b.hidden;alt.textContent=fallback}
+ }
+ function confirmed(){
+  clearTimeout(timer);accepted=true;busy=false;offer=null;attempt++
+  refresh()
+  status('Pedido aceite. A instalação pode demorar um pouco. Procura «Júlia» na lista de aplicações.')
  }
  async function install(){
-  if(installed||busy||!(offer||direct))return
-  const prompt=offer
-  offer=null
-  busy=true
+  if(standalone||accepted||busy||!(offer||direct))return
+  const prompt=offer,token=++attempt
+  offer=null;busy=true
   refresh()
-  const msg=document.querySelector('#installStatus')
-  if(msg)msg.hidden=true
+  status('Confirma a instalação na janela do navegador.')
+  timer=setTimeout(()=>{
+   if(token!==attempt||!busy)return
+   attempt++;busy=false;direct=false;refresh()
+   status('Se a janela não abriu, tenta pelo menu do navegador.'+(document.querySelector('#installHelp')?'':' '+fallback))
+  },12000)
   try{
-   if(prompt){await prompt.prompt();await prompt.userChoice}
-   else await navigator.install()
-  }catch(e){
-   if(!prompt)direct=false
-   if(msg&&e.name!=='AbortError'&&!installed){
-    msg.textContent='O navegador não conseguiu iniciar a instalação. Podes abrir a Júlia diretamente.'
-    msg.hidden=false
+   if(prompt){
+    const result=await prompt.prompt()
+    const choice=result?.outcome?result:await prompt.userChoice
+    if(choice?.outcome==='accepted'){confirmed();return}
+    if(token===attempt)status('Instalação cancelada.')
+   }else{
+    await navigator.install()
+    confirmed();return
    }
-  }finally{busy=false;refresh()}
+  }catch(e){
+   if(token!==attempt)return
+   direct=false
+   status((e.name==='AbortError'?'Instalação não confirmada.':'Não foi possível iniciar a instalação.')+(document.querySelector('#installHelp')?'':' '+fallback))
+  }finally{
+   if(token===attempt){clearTimeout(timer);busy=false;refresh()}
+  }
  }
  window.addEventListener('beforeinstallprompt',e=>{
-  if(installed)return
-  e.preventDefault()
-  offer=e
-  refresh()
+  if(standalone||accepted)return
+  e.preventDefault();offer=e;refresh()
  })
- window.addEventListener('appinstalled',()=>{installed=true;offer=null;refresh()})
+ window.addEventListener('appinstalled',confirmed)
  window.refreshJuliaInstall=refresh
  document.addEventListener('DOMContentLoaded',refresh)
+ if('serviceWorker' in navigator){
+  const manifest=document.querySelector('link[rel="manifest"]')
+  navigator.serviceWorker.register(new URL('sw.js',manifest.href)).catch(()=>{})
+ }
 })()
 </script>
 <style>
@@ -187,7 +215,7 @@ const sleepNight=[
 ]
 
 const nights=[
- [point('LI4','Hegu','Tradicionalmente usado para aliviar a tensão e dores de cabeça.','Se estás grávida, salta este ponto. No dorso da mão, entre o polegar e o indicador, toca suavemente e solta. Evita pele irritada.',[143,193]),
+ [point('LI4','Hegu','Tradicionalmente usado para aliviar a tensão e dores de cabeça.','Se estás grávida, salta este ponto. No dorso da mão, entre o polegar e o indicador, toca suavemente e solta.',[143,193]),
  zone('lung','Pulmões',214,177,'Na parte de cima da palma, abaixo dos dedos.'),
  zone('heart','Coração',268,193,'Na palma esquerda, abaixo do mindinho. Mantém o toque confortável.',true),
  zone('diaphragm','Diafragma',256,216,'Na faixa transversal abaixo da base dos dedos.'),
@@ -212,53 +240,53 @@ const nights=[
  twoRounds(renewal),twoRounds(calm),twoRounds(digestion),twoRounds(cool),twoRounds(sleepNight)
 ]
 const pointGoals={
- "LI4": "Aliviar a tensão nas mãos e a sensação de pressão na cabeça.",
- "lung": "Descontrair a base dos dedos e tomar consciência da respiração.",
- "heart": "Aliviar a tensão na palma da mão e acalmar a agitação do fim do dia.",
- "diaphragm": "Libertar a tensão na palma da mão e deixar a respiração fluir.",
- "solar": "Abrandar o ritmo e aliviar a sensação de aperto na boca do estômago.",
- "PC8": "Descontrair os músculos da palma depois de um dia a usar as mãos.",
- "HT7": "Acalmar a inquietação e os pensamentos que dificultam o descanso.",
- "17": "Relaxar os músculos corrugadores das sobrancelhas e aliviar a fadiga ocular.",
- "18": "Aliviar a tensão no centro das sobrancelhas e a sensação de peso nas pálpebras.",
- "20": "Descontrair o músculo temporal e aliviar a tensão nas têmporas e na mandíbula.",
- "72": "Relaxar o músculo prócero, no entrecenho, e aliviar o cansaço mental.",
- "stomach": "Relaxar a mão e prestar atenção à sensação de enfartamento após o jantar.",
- "liver": "Descontrair a zona do mindinho e aliviar a tensão acumulada ao fechar a mão.",
- "kidney": "Aliviar a tensão no centro da palma e deixar a mão repousar aberta.",
- "gut": "Descontrair a base da palma e aliviar a sensação de rigidez junto ao pulso.",
- "LU9": "Relaxar o lado do pulso junto ao polegar e acompanhar o ritmo da respiração.",
- "PC7": "Aliviar a tensão no pulso e nos músculos que dobram a mão.",
- "CV17": "Descontrair a zona do peito e deixar a respiração abrandar.",
- "50": "Relaxar o masséter e aliviar a tensão de apertar os dentes.",
- "21": "Aliviar o cansaço e a sensação de inchaço por baixo dos olhos.",
- "19": "Relaxar a parte externa do músculo orbicular dos olhos e aliviar a tensão nas têmporas.",
- "GV20": "Soltar a tensão do couro cabeludo e preparar o corpo para dormir.",
- "84": "Aliviar a sensação de congestão nasal e de inchaço junto ao nariz.",
- "36": "Estimular a circulação superficial nas maçãs do rosto e aliviar a sensação de rosto inchado.",
- "35": "Descontrair os músculos das bochechas e aliviar a tensão sob as maçãs do rosto.",
- "TE17": "Aliviar a tensão atrás das orelhas e a sensação de peso no rosto.",
- "ST12": "Relaxar a zona das clavículas e terminar a sequência de drenagem facial.",
- "earH": "Distinguir a fome física da vontade de comer por ansiedade.",
- "earS": "Acalmar a ansiedade que desperta a vontade de comer à noite.",
- "earM": "Reconhecer os sinais de saciedade e de desconforto após a refeição.",
- "GV26": "Interromper o impulso de comer por hábito e relaxar o lábio superior.",
- "53": "Relaxar o músculo do queixo e aliviar a tensão de manter os lábios apertados.",
- "PC6": "Ajudar a aliviar as náuseas e a sensação de estômago embrulhado.",
- "CV12": "Relaxar a musculatura abdominal e aliviar a sensação de enfartamento.",
- "ST25": "Descontrair a zona em redor do umbigo e aliviar a sensação de barriga inchada.",
- "ST36": "Tradicionalmente usado para aliviar a sensação de digestão pesada.",
- "SP9": "Tradicionalmente associado à retenção de líquidos e à sensação de pernas pesadas.",
- "KI3": "Na tradição chinesa, ajuda a encontrar conforto durante os afrontamentos noturnos.",
- "KI1": "Relaxar a planta dos pés e acalmar a agitação que acompanha os afrontamentos.",
- "KI7": "Tradicionalmente usado para o desconforto causado pelos suores noturnos.",
- "LI11": "Na tradição chinesa, associa-se ao alívio da sensação de calor intenso.",
- "SP6": "Tradicionalmente usado para acalmar a inquietação e facilitar o sono na menopausa.",
- "LR3": "Aliviar a tensão emocional e a irritabilidade acumuladas ao longo do dia.",
- "Anmian": "Acalmar os pensamentos que dificultam o adormecer.",
- "CV4": "Proporcionar uma sensação de calor e conforto na zona pélvica antes de dormir."
+ "LI4": "Estimula o ponto Hegu (IG4), tradicionalmente usado para aliviar dores de cabeça e a tensão no rosto e na mandíbula.",
+ "lung": "Estimula a zona reflexa dos pulmões, associada na reflexologia a uma respiração mais profunda e ao alívio da tensão no peito.",
+ "heart": "Estimula a zona reflexa do coração, tradicionalmente associada à circulação sanguínea e ao alívio da agitação ligada ao stress.",
+ "diaphragm": "Estimula a zona reflexa do diafragma, associada na reflexologia ao relaxamento da musculatura respiratória e a uma respiração mais ampla.",
+ "solar": "Estimula a zona reflexa do plexo solar, tradicionalmente associada ao alívio da ansiedade e da sensação de aperto na boca do estômago.",
+ "PC8": "Estimula o ponto Laogong (PC8), tradicionalmente usado para acalmar a agitação mental e aliviar a sensação de calor nas palmas das mãos.",
+ "HT7": "Estimula o ponto Shenmen (C7), tradicionalmente usado para aliviar a inquietação e os pensamentos repetitivos que dificultam o adormecer.",
+ "stomach": "Estimula a zona reflexa do estômago, associada na reflexologia ao alívio das náuseas e da sensação de enfartamento após as refeições.",
+ "liver": "Estimula a zona reflexa do fígado, tradicionalmente associada à digestão das gorduras e ao alívio da sensação de peso após refeições mais ricas.",
+ "kidney": "Estimula a zona reflexa dos rins, associada na reflexologia ao equilíbrio dos líquidos e ao alívio da sensação de inchaço.",
+ "gut": "Estimula a zona reflexa dos intestinos, tradicionalmente associada à regulação do trânsito intestinal e ao alívio da prisão de ventre e da distensão abdominal.",
+ "LU9": "Estimula o ponto Taiyuan (P9), tradicionalmente usado para aliviar a tosse e a irritação da garganta.",
+ "PC7": "Estimula o ponto Daling (PC7), tradicionalmente usado para aliviar a tensão no pulso e acalmar a agitação mental ao deitar.",
+ "CV17": "Estimula o ponto Shanzhong (VC17), tradicionalmente associado ao relaxamento da musculatura do peito e a uma respiração mais tranquila.",
+ "GV20": "Estimula o ponto Baihui (VG20), tradicionalmente usado para aliviar dores de cabeça e acalmar a agitação mental antes de dormir.",
+ "TE17": "Estimula o ponto Yifeng (TA17), tradicionalmente usado para aliviar o inchaço das bochechas e a tensão junto à articulação da mandíbula.",
+ "ST12": "Estimula o ponto Quepen (E12), tradicionalmente usado para aliviar a tensão e o desconforto na zona acima das clavículas.",
+ "earH": "Estimula o ponto auricular da Fome, tradicionalmente associado à regulação do apetite e à diminuição da vontade de comer entre refeições.",
+ "earS": "Estimula o ponto auricular Shenmen, tradicionalmente usado para aliviar a ansiedade e a tensão emocional que podem despertar a vontade de comer.",
+ "earM": "Estimula o ponto auricular do Estômago, tradicionalmente associado à sensação de saciedade e ao alívio do desconforto após as refeições.",
+ "GV26": "Estimula o ponto Renzhong (VG26), tradicionalmente usado para aliviar a tensão dos músculos em redor da boca e a rigidez da mandíbula.",
+ "PC6": "Estimula o ponto Neiguan (PC6), que pode ajudar a aliviar as náuseas e a sensação de estômago embrulhado.",
+ "CV12": "Estimula o ponto Zhongwan (VC12), tradicionalmente usado para aliviar a digestão lenta, o enfartamento e a distensão na parte superior do abdómen.",
+ "ST25": "Estimula o ponto Tianshu (E25), tradicionalmente associado à regulação do trânsito intestinal e ao alívio da prisão de ventre e do inchaço abdominal.",
+ "ST36": "Estimula o ponto Zusanli (E36), tradicionalmente usado para aliviar o desconforto digestivo, as náuseas e a sensação de peso após as refeições.",
+ "SP9": "Estimula o ponto Yinlingquan (BP9), tradicionalmente associado ao equilíbrio dos líquidos e ao alívio da sensação de pernas pesadas e inchadas.",
+ "KI3": "Estimula o ponto Taixi (R3), associado na medicina chinesa ao equilíbrio do Yin e ao alívio da sensação de calor interno durante os afrontamentos.",
+ "KI1": "Estimula o ponto Yongquan (R1), tradicionalmente usado para acalmar a agitação e aliviar a sensação de calor que dificulta o adormecer.",
+ "KI7": "Estimula o ponto Fuliu (R7), tradicionalmente associado à regulação da transpiração e ao alívio dos suores noturnos.",
+ "LI11": "Estimula o ponto Quchi (IG11), associado na medicina chinesa à dissipação do calor e ao alívio da sensação de calor intenso.",
+ "SP6": "Estimula o ponto Sanyinjiao (BP6), tradicionalmente usado para aliviar a inquietação e as dificuldades de sono durante a menopausa.",
+ "LR3": "Estimula o ponto Taichong (F3), tradicionalmente usado para aliviar a irritabilidade e a tensão emocional acumulada ao longo do dia.",
+ "Anmian": "Estimula o ponto Anmian, tradicionalmente usado para facilitar o adormecer e reduzir os despertares durante a noite.",
+ "CV4": "Estimula o ponto Guanyuan (VC4), tradicionalmente associado ao alívio da tensão e do desconforto na parte inferior do abdómen e na região pélvica.",
+ "17": "Estimula o ponto de acupressão facial e a circulação local, aliviando a tensão nos músculos corrugadores e no nervo supraorbital para reduzir a fadiga ocular e as dores de cabeça tensionais.",
+ "18": "Estimula o ponto de acupressão Yuyao e o nervo supraorbital, aliviando a tensão acumulada no centro das sobrancelhas, a fadiga ocular e o peso nas pálpebras superiores.",
+ "20": "Estimula o ponto de acupressão extra-meridiano Taiyang (EX-HN5) e relaxa o músculo temporal, aliviando dores de cabeça laterais (enxaquecas tensionais), fadiga ocular e tensão acumulada na mandíbula.",
+ "72": "Estimula o ponto de acupressão extra-meridiano Yintang (EX-HN3) e o músculo prócero, aliviando a tensão no entrecenho, a fadiga mental e as dores de cabeça.",
+ "50": "Estimula o ponto de acupressão Estômago 6 (Jiache), descontraindo profundamente o músculo masséter para aliviar o bruxismo e a tensão maxilar.",
+ "21": "Estimula o ponto de acupressão e a microcirculação infraorbital, ajudando a drenar papos, suavizar olheiras e aliviar o cansaço na zona inferior dos olhos.",
+ "19": "Estimula o ponto de acupressão Triplo Aquecedor 23 (Sizhukong) e a porção lateral do músculo orbicular dos olhos, aliviando a fadiga ocular, a tensão nas têmporas e prevenindo \"pés de galinha\".",
+ "84": "Estimula o ponto de acupressão Intestino Grosso 20 (Yingxiang) e o músculo levantador do lábio superior e da asa do nariz, aliviando a tensão nasal e suavizando o topo do bigode chinês.",
+ "36": "Estimula o ponto de acupressão Estômago 3 (Juliao), relaxando a musculatura profunda das bochechas para suavizar o sulco nasogeniano.",
+ "35": "Estimula o ponto de acupressão Intestino Delgado 18 (Quanliao), aliviando a tensão no masséter e nos zigomáticos para desinchar e suavizar o contorno facial.",
+ "53": "Estimula o ponto de acupressão Vaso Conceção 24 (Chengjiang), relaxando a tensão no músculo mentoniano para suavizar o vinco sob o lábio inferior."
 }
-for(const night of nights)for(const [,,,item] of night){item.objetivo=pointGoals[item.id];if(item.id==='LI4')item.warning='Se estás grávida, salta este ponto.'}
+for(const night of nights)for(const [,,,item] of night){item.objetivo=pointGoals[item.id]}
 const durationAt=k=>mode?(active[k][3].seconds??(k<5?60:50)):30
 const themes=['Relaxar ao fim do dia','Preparar o sono','Renovação e elasticidade da pele','Ansiedade alimentar e saciedade','Digestão e inchaço','Menopausa · Calor e agitação','Menopausa · Sono e humor']
 const switchSide={perna:'Agora, muda de perna.',tornozelo:'Agora, passa ao outro tornozelo.',pé:'Agora, muda de pé.',braço:'Agora, muda de braço.'}
@@ -302,7 +330,7 @@ const say=['Eu já me espreguicei. E tu?','Hoje acordei com os bigodes no sítio
 let page=0,stamp=today(),offset=0,which=0,selection=[],active=null
 const bar=()=>'<div class="bar">'+btn('back','Voltar','show(0)')+'<div class="brand"></div><span style="width:47px"></span></div>'
 function show(p){page=p;stamp=today();main.className='';let s=p==0?home():bar()+'<section class="pad">'+(historyView())+'</section>';main.innerHTML=(volatile?'<div class="notice">Neste navegador, o progresso só dura até fechares esta página.</div>':'')+s+'<nav>'+[0,2].map(i=>'<button class="'+(p==i?'red':'')+'" onclick="offset=0;show('+i+')">'+icon(['sun','book','calendar'][i])+(i?'Os meus miminhos':'Hoje')+'</button>').join('')+'</nav>';window.refreshJuliaInstall();window.scrollTo(0,0)}
-function home(){let n=today(),p=plan(n),night=due(1,n),a=streak(0).cur,b=streak(1).cur;return '<div class="cover" role="img" aria-label="Clara, Júlia"></div><section class="pad"><h1>'+(done(0,n)?'Miminho feito!':'Bom dia!')+'</h1><p>'+(done(0,n)?'A Júlia aprova. Agora, uma sesta?':'Um miminho por dia.')+'</p><button class="primary" onclick="start(0)">'+icon(done(0,n)?'check':'play')+(done(0,n)?' Repetir treino':' Começar · 5 min')+'</button><button class="nightcard" onclick="'+(night?'start(1)':'settings()')+'"><span><strong class="serif">'+(done(1,n)?'Noite concluída':night?'Começar acupressão':'Acupressão à noite')+'</strong><small>'+(night?'Noite '+(nightIndex(n)+1)+' · 10 min<br>'+themes[nightIndex(n)]:p.length?p.map(i=>days[i]).join(' · '):'Escolher noites')+'</small></span><i class="sleep"></i></button><button class="stats" onclick="show(2)"><span>'+icon('sun')+' <b>'+a+'</b> '+(a==1?'dia':'dias')+'</span><span>'+icon('moon')+' <b>'+b+'</b> '+(b==1?'noite':'noites')+'</span>'+icon('next')+'</button><button class="link" onclick="settings()">Escolher noites</button><button id="install" hidden>Instalar a Júlia</button><small id="installStatus" hidden></small></section>'}
+function home(){let n=today(),p=plan(n),night=due(1,n),a=streak(0).cur,b=streak(1).cur;return '<div class="cover" role="img" aria-label="Clara, Júlia"></div><section class="pad"><h1>'+(done(0,n)?'Miminho feito!':'Bom dia!')+'</h1><p>'+(done(0,n)?'A Júlia aprova. Agora, uma sesta?':'Um miminho por dia.')+'</p><button class="primary" onclick="start(0)">'+icon(done(0,n)?'check':'play')+(done(0,n)?' Repetir treino':' Começar · 5 min')+'</button><button class="nightcard" onclick="'+(night?'start(1)':'settings()')+'"><span><strong class="serif">'+(done(1,n)?'Noite concluída':night?'Começar acupressão':'Acupressão à noite')+'</strong><small>'+(night?'Noite '+(nightIndex(n)+1)+' · 10 min<br>'+themes[nightIndex(n)]:p.length?p.map(i=>days[i]).join(' · '):'Escolher noites')+'</small></span><i class="sleep"></i></button><button class="stats" onclick="show(2)"><span>'+icon('sun')+' <b>'+a+'</b> '+(a==1?'dia':'dias')+'</span><span>'+icon('moon')+' <b>'+b+'</b> '+(b==1?'noite':'noites')+'</span>'+icon('next')+'</button><button class="link" onclick="settings()">Escolher noites</button><button id="install" hidden>Instalar a Júlia</button><small id="installStatus" role="status" hidden></small></section>'}
 function settings(){selection=plan(today()).slice();renderDays();modal.showModal()}
 function renderDays(){
  modal.innerHTML='<h2>As minhas noites</h2><p>Toca em cada noite para a marcar ou desmarcar.</p><div class="week">'+days.map((d,i)=>'<button aria-label="'+full[i]+'" aria-pressed="'+selection.includes(i)+'" onclick="toggleDay('+i+')">'+icon(selection.includes(i)?'check':'moon')+d+'</button>').join('')+'</div><button class="link" onclick="selection=selection.length===7?[]:[0,1,2,3,4,5,6];renderDays()">'+(selection.length===7?'Desmarcar todas':'Marcar todas')+'</button><button class="primary" onclick="setplan(selection);modal.close();show(page)">Guardar noites</button><button onclick="modal.close()">Cancelar</button>'
