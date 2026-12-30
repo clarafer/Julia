@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Júlia — Um miminho por dia</title>
+<meta name="theme-color" content="#fff0d4">
+<meta name="apple-mobile-web-app-title" content="Júlia">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../gata-192.png">
+<link rel="apple-touch-icon" href="../gata-180.png">
+<meta property="og:title" content="Júlia — Um miminho por dia">
+<meta property="og:description" content="Sem obrigações. Sem anúncios. Sem culpas. Só tu e o miminho da Júlia.">
+<meta property="og:image" content="https://clarafer.github.io/Julia/gata-512.png">
+
+<script>
+(()=>{
+ const standalone=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ let offer=null,busy=false,accepted=false,direct=typeof navigator.install==='function',timer,attempt=0
+ const android=/Android/i.test(navigator.userAgent)
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ const fallback=android?'No Chrome, toca em ⋮ e procura «Instalar aplicação» ou «Adicionar ao ecrã principal». Se abriste este link noutra aplicação, abre-o primeiro no Chrome.':ios?'No Safari, toca em Partilhar e escolhe «Adicionar ao ecrã principal».':'Procura a opção de instalação no menu do navegador.'
+ function status(text){
+  const msg=document.querySelector('#installStatus')
+  if(msg){msg.textContent=text;msg.hidden=!text}
+ }
+ function refresh(){
+  const b=document.querySelector('#install')
+  if(!b)return
+  b.hidden=standalone||accepted||!(busy||offer||direct)
+  b.disabled=busy
+  b.textContent=busy?'A aguardar confirmação…':'Instalar a Júlia'
+  b.onclick=install
+  const alt=document.querySelector('#installHelp')
+  if(alt){alt.hidden=standalone||accepted||busy||!b.hidden;alt.textContent=fallback}
+ }
+ function confirmed(){
+  clearTimeout(timer);accepted=true;busy=false;offer=null;attempt++
+  refresh()
+  status('Pedido aceite. A instalação pode demorar um pouco. Procura «Júlia» na lista de aplicações.')
+ }
+ async function install(){
+  if(standalone||accepted||busy||!(offer||direct))return
+  const prompt=offer,token=++attempt
+  offer=null;busy=true
+  refresh()
+  status('Confirma a instalação na janela do navegador.')
+  timer=setTimeout(()=>{
+   if(token!==attempt||!busy)return
+   attempt++;busy=false;direct=false;refresh()
+   status('Se a janela não abriu, tenta pelo menu do navegador.'+(document.querySelector('#installHelp')?'':' '+fallback))
+  },12000)
+  try{
+   if(prompt){
+    const result=await prompt.prompt()
+    const choice=result?.outcome?result:await prompt.userChoice
+    if(choice?.outcome==='accepted'){confirmed();return}
+    if(token===attempt)status('Instalação cancelada.')
+   }else{
+    await navigator.install()
+    confirmed();return
+   }
+  }catch(e){
+   if(token!==attempt)return
+   direct=false
+   status((e.name==='AbortError'?'Instalação não confirmada.':'Não foi possível iniciar a instalação.')+(document.querySelector('#installHelp')?'':' '+fallback))
+  }finally{
+   if(token===attempt){clearTimeout(timer);busy=false;refresh()}
+  }
+ }
+ window.addEventListener('beforeinstallprompt',e=>{
+  if(standalone||accepted)return
+  e.preventDefault();offer=e;refresh()
+ })
+ window.addEventListener('appinstalled',confirmed)
+ window.refreshJuliaInstall=refresh
+ document.addEventListener('DOMContentLoaded',refresh)
+ if('serviceWorker' in navigator){
+  const manifest=document.querySelector('link[rel="manifest"]')
+  navigator.serviceWorker.register(new URL('sw.js',manifest.href)).catch(()=>{})
+ }
+})()
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#192b43;background:#fff0d4;font:17px/1.53 system-ui,sans-serif}
+main{width:min(100%,1040px);margin:auto;padding:clamp(22px,5vw,62px);display:grid;grid-template-columns:38% 1fr;gap:7%;align-items:center;min-height:100svh}
+header{text-align:center}
+img{display:block;width:100%;height:auto;border-radius:49% 51% 47% 53%;margin:auto}
+h1{font:italic bold clamp(54px,7vw,98px)/1 Georgia,serif;color:#b43623;margin:15px 0 0;letter-spacing:-.055em}
+p{margin:0 0 1em}
+strong{color:#ac321f}
+.chorus{font:bold 1.24em/1.35 Georgia,serif;border-left:4px solid #efa72f;padding-left:17px}
+.end{font:bold 1.36em/1.25 Georgia,serif}
+button,a{font:700 1em system-ui;cursor:pointer;color:inherit;text-underline-offset:4px}
+[hidden]{display:none!important}button[hidden]{display:none!important}#install[hidden]+a,button{color:#fff5da;background:#b63621;border:0;padding:16px 25px;border-radius:50px;text-decoration:none}
+button:hover{background:#952818}
+nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+aside{margin-top:16px;padding:15px;background:#ffe4ad;border-radius:15px;font-size:16px}
+@media(max-width:740px){main{display:block;max-width:535px}header{display:flex;gap:18px;align-items:center;justify-content:center;margin-bottom:22px}img{width:106px;margin:0}h1{margin:0;font-size:62px}nav{justify-content:center}button{width:100%}}
+@media(display-mode:standalone){#install{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><img width="512" height="512" src="../gata-512.png" alt="Gata preta de olhos dourados"><h1>Júlia</h1></header>
+<section>
+<p>A Júlia adora yoga facial, acupressão, meditação e o poder relaxante das frequências sonoras.</p>
+<p>Mas a Júlia não quer que deixes de ser quem és, nem que deixes de envelhecer naturalmente.</p>
+<p>Quer apenas ajudar-te a dedicar uns minutos por dia a ti própria.</p>
+<p><strong>De manhã</strong>, cinco minutos para despertar, energizar, ajudar a desinchar o rosto e fazer aquele exercício físico que te lembras sempre de fazer ao corpo, mas te esqueces de fazer à cara.</p>
+<p><strong>À noite</strong>, um momento para relaxar, recuperar o equilíbrio e devolver ao corpo a calma de que precisa para, finalmente, descansar.</p>
+<p class="chorus">Sem obrigações.<br>Sem anúncios.<br>Sem culpas.</p>
+<p class="end"><strong>Só tu e o miminho da Júlia.</strong></p>
+<nav><button id="install" hidden>Instalar a Júlia</button><a href="../">Abrir a Júlia</a></nav>
+<aside id="installStatus" role="status" hidden></aside>
+<p hidden id="installHelp" style="font-size:15px;margin-top:16px"></p>
+</section>
+</main>
+
+</body></html>

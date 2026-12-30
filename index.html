@@ -1,5 +1,74 @@
-<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Júlia — Um miminho por dia</title><link rel="icon" href="julia.svg"><meta name="apple-mobile-web-app-title" content="Júlia">
+<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Júlia — Um miminho por dia</title><link rel="icon" href="./gata-192.png"><link rel="apple-touch-icon" href="./gata-180.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#fff0d4"><meta name="apple-mobile-web-app-title" content="Júlia">
+<script>
+(()=>{
+ const standalone=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ let offer=null,busy=false,accepted=false,direct=typeof navigator.install==='function',timer,attempt=0
+ const android=/Android/i.test(navigator.userAgent)
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ const fallback=android?'No Chrome, toca em ⋮ e procura «Instalar aplicação» ou «Adicionar ao ecrã principal». Se abriste este link noutra aplicação, abre-o primeiro no Chrome.':ios?'No Safari, toca em Partilhar e escolhe «Adicionar ao ecrã principal».':'Procura a opção de instalação no menu do navegador.'
+ function status(text){
+  const msg=document.querySelector('#installStatus')
+  if(msg){msg.textContent=text;msg.hidden=!text}
+ }
+ function refresh(){
+  const b=document.querySelector('#install')
+  if(!b)return
+  b.hidden=standalone||accepted||!(busy||offer||direct)
+  b.disabled=busy
+  b.textContent=busy?'A aguardar confirmação…':'Instalar a Júlia'
+  b.onclick=install
+  const alt=document.querySelector('#installHelp')
+  if(alt){alt.hidden=standalone||accepted||busy||!b.hidden;alt.textContent=fallback}
+ }
+ function confirmed(){
+  clearTimeout(timer);accepted=true;busy=false;offer=null;attempt++
+  refresh()
+  status('Pedido aceite. A instalação pode demorar um pouco. Procura «Júlia» na lista de aplicações.')
+ }
+ async function install(){
+  if(standalone||accepted||busy||!(offer||direct))return
+  const prompt=offer,token=++attempt
+  offer=null;busy=true
+  refresh()
+  status('Confirma a instalação na janela do navegador.')
+  timer=setTimeout(()=>{
+   if(token!==attempt||!busy)return
+   attempt++;busy=false;direct=false;refresh()
+   status('Se a janela não abriu, tenta pelo menu do navegador.'+(document.querySelector('#installHelp')?'':' '+fallback))
+  },12000)
+  try{
+   if(prompt){
+    const result=await prompt.prompt()
+    const choice=result?.outcome?result:await prompt.userChoice
+    if(choice?.outcome==='accepted'){confirmed();return}
+    if(token===attempt)status('Instalação cancelada.')
+   }else{
+    await navigator.install()
+    confirmed();return
+   }
+  }catch(e){
+   if(token!==attempt)return
+   direct=false
+   status((e.name==='AbortError'?'Instalação não confirmada.':'Não foi possível iniciar a instalação.')+(document.querySelector('#installHelp')?'':' '+fallback))
+  }finally{
+   if(token===attempt){clearTimeout(timer);busy=false;refresh()}
+  }
+ }
+ window.addEventListener('beforeinstallprompt',e=>{
+  if(standalone||accepted)return
+  e.preventDefault();offer=e;refresh()
+ })
+ window.addEventListener('appinstalled',confirmed)
+ window.refreshJuliaInstall=refresh
+ document.addEventListener('DOMContentLoaded',refresh)
+ if('serviceWorker' in navigator){
+  const manifest=document.querySelector('link[rel="manifest"]')
+  navigator.serviceWorker.register(new URL('sw.js',manifest.href)).catch(()=>{})
+ }
+})()
+</script>
 <style>
+#install[hidden]{display:none!important}#install{display:block;margin:auto;color:#b43623;text-decoration:underline}
 *{box-sizing:border-box}body{margin:0;background:#e8d8ba;color:#1b2c43;font:16px/1.35 system-ui,sans-serif;--red:#b83823;--gold:#ffbf47;--cream:#fff0d4;--blue:#132842}main{margin:auto;max-width:470px;min-height:100svh;background:var(--cream);text-align:center;position:relative;box-shadow:0 0 42px #60320c20;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;min-height:44px;font-weight:650;touch-action:manipulation}button:active{transform:scale(.97)}button:focus-visible{outline:3px solid #309693}h1,h2,.serif{font-family:Georgia,serif;font-weight:bold;line-height:1.04;margin:10px 0}h1{font-size:clamp(30px,8.7vw,41px)}h2{font-size:26px}p{margin:8px 0 14px}small{font-size:14px}svg{width:24px;height:24px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.pad{padding:0 5%}.cover{width:100%;aspect-ratio:898/840;max-height:none;background:url(images/home.webp) top center/100% auto no-repeat;clip-path:polygon(0 0,100% 0,100% 98%,89% 100%,74% 98%,59% 100%,45% 98%,27% 100%,0 98%)}.cover{background-size:100% 208.45%}.primary{background:var(--red);color:white;border-radius:32px;width:100%;font-size:20px;min-height:54px;padding:10px}.nightcard{display:flex;align-items:center;text-align:left;background:#1a304f;color:var(--cream);border-radius:20px;padding:13px 15px;width:100%;margin-top:13px;overflow:hidden;position:relative;min-height:88px}.nightcard .serif{font-size:21px;display:block;margin:0 0 5px}.sleep{background:url(images/home.webp) 98% 82%/273% auto;position:absolute;right:2%;width:32%;aspect-ratio:1.6;border-radius:40%;mask-image:radial-gradient(ellipse,#000 50%,transparent 73%)}.nightcard span{z-index:1;max-width:68%}.stats{display:flex;justify-content:space-evenly;align-items:center;gap:6px;margin:12px auto;width:100%;font-size:14px}.stats b{font-size:18px}.stats svg,.red{color:var(--red)}nav{display:flex;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,470px);background:#fff0d4;border-top:1px solid #cfaa89;padding:7px 0 calc(7px + env(safe-area-inset-bottom));z-index:3}nav button{flex:1;font-size:13px;padding:3px 0}nav svg{display:block;margin:0 auto 4px;width:27px;height:27px}.bar{display:flex;align-items:center;justify-content:space-between;padding:8px 3%}.bar button{width:47px}.brand{background:url(images/day.webp) center top/195% auto;width:51%;aspect-ratio:4.7;mix-blend-mode:multiply}.dark .brand{background-image:url(images/night.webp);mix-blend-mode:screen}.dark{background:#101f36;color:var(--cream)}.panel{border-radius:21px;background:#fffbef;padding:17px;margin:14px 0;text-align:left}.week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.week button{min-width:0;border:1px solid #bca589;border-radius:15px;min-height:58px;font-size:13px;padding:4px 0}.week button[aria-pressed=true]{background:var(--blue);color:var(--gold)}.week svg{display:block;margin:3px auto}.grid>div{padding:5px 0;min-height:45px;border-radius:10px}.today{outline:2px solid #c84930}.grid small{display:block;font-size:15px;line-height:16px}.record{display:flex;gap:10px}.record>div{flex:1;background:#f7d8b8;border-radius:18px;padding:16px 3px}.record>div+div{background:var(--blue);color:var(--cream)}.record b{font: bold 38px Georgia;display:block}.julia{margin:10px auto 0;width:52%;aspect-ratio:1;background:url(images/cat.webp) 100% 100%/208%;mix-blend-mode:multiply}.tip{font:italic 18px/1.35 Georgia}.player{padding-bottom:10px;display:flex;flex-direction:column;justify-content:space-evenly;min-height:100svh}.track{height:7px;margin:0 6% 6px;background:#b793713d;border-radius:20px;overflow:hidden}.track i{display:block;height:100%;background:#ca432b}.dark .track i{background:var(--gold)}.face{background-image:url(images/poses.webp);background-size:300% 300%;width:min(89%,40svh);aspect-ratio:1;border-radius:24px;margin:10px auto}.wide{width:94%;aspect-ratio:1.32;background-size:108% auto;background-position:50% 19%;max-width:55svh}.picday{background-image:url(images/day.webp)}.picnight{background-image:url(images/night.webp)}.player h1{font-size:clamp(25px,7vw,34px);margin:7px 0}.instruction{font-size:18px;min-height:3em;margin:8px auto}.pair{display:flex;justify-content:center;align-items:center;gap:20px}.clock{position:relative;width:min(34vw,17svh,145px);aspect-ratio:1;display:grid;place-items:center}.clock i{position:absolute;width:18%;height:34%;top:0;left:41%;background:#fffdf6;box-shadow:0 1px 5px #9a5c2740;border-radius:60%;transform-origin:50% 147%;transition:opacity .5s}.clock b{width:70%;height:70%;border-radius:100%;background:var(--gold);display:grid;place-items:center;font:bold clamp(21px,6vw,29px) Georgia;z-index:1;color:#182a42;font-variant-numeric:tabular-nums}.dark .clock b{width:90%;height:90%;background:#ffdf91;box-shadow:0 0 18px #ffcf6480}.kitty{width:min(36vw,18svh,155px);aspect-ratio:1;background:url(images/cat.webp) 0 100%/208%;mix-blend-mode:multiply}.dark .kitty{background:url(images/night.webp) 98% 91%/208%;mix-blend-mode:normal;mask-image:radial-gradient(ellipse,#000 55%,transparent 72%)}.controls{display:flex;align-items:center;justify-content:space-evenly;margin:10px 0}.round{border-radius:50%;height:62px;width:62px;background:var(--red);color:white}.dark .round{background:var(--gold);color:var(--blue)}.controls svg{height:30px;width:30px}.item{display:flex;align-items:center;text-align:left;width:100%;gap:13px;border-bottom:1px solid #a48f743b;padding:10px 0}.item .face{width:65px;flex-shrink:0;margin:0;border-radius:12px}.item small{font-weight:400;display:block}.notice{padding:10px;background:#ffdf91;color:#162338;font-size:14px}dialog{border:none;background:var(--cream);color:var(--blue);max-width:min(90%,400px);border-radius:24px;text-align:center;padding:24px}dialog::backdrop{background:#111c32a6}.link{color:var(--red);text-decoration:underline}.dark .link{color:var(--gold)}.tabs{display:flex;justify-content:center;gap:16px}.tabs .red{border-bottom:3px solid}.dark .primary{background:#ffcd67;color:#122541}.dark .julia{mix-blend-mode:normal;border-radius:50%}button:disabled{opacity:.35}body:has(.dark){background:#101f36}
 @media(prefers-reduced-motion:no-preference){.kitty{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.035) rotate(-2deg)}}}
@@ -7,7 +76,7 @@ button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;min
 
 main.player.session{height:100vh;height:100dvh;min-height:0;display:grid;grid-template-rows:auto 6px auto minmax(0,1fr) auto auto;gap:clamp(4px,1.35vh,14px);padding:calc(6px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom))}
 .session .bar{padding:0 3%}.session .brand{width:min(50%,28vh)}.session .track{margin:0 6%;height:6px}
-.music svg{width:28px;height:28px}.heading small{display:block;font-size:clamp(14px,1.9vh,17px);margin:6px 4% 0;line-height:1.28;text-wrap:pretty;overflow-wrap:anywhere}.repeatVoice{font-size:15px;text-decoration:underline}
+.heading .caution{color:#ffce72;font-weight:bold}.music svg{width:28px;height:28px}.heading small{display:block;font-size:clamp(14px,1.9vh,17px);margin:6px 4% 0;line-height:1.28;text-wrap:pretty;overflow-wrap:anywhere}.repeatVoice{font-size:15px;text-decoration:underline}
 main.session.player h1{font-size:clamp(21px,min(7.5vw,4.2vh),35px);line-height:1.04;margin:2px 4% 0;text-wrap:balance}
 #demo{height:100%;min-height:0}#demo svg{display:block;width:100%;height:100%;stroke:none;fill:initial;overflow:hidden}
 .session .time{font:700 clamp(30px,5.3vh,44px)/1.1 Georgia;font-variant-numeric:tabular-nums}.session .controls{margin:0 7%}.session .controls button{width:62px;height:62px}
@@ -48,7 +117,7 @@ function setplan(sel){let n=today();if(sel.slice().sort().join()===plan(n).join(
 const catalog={"exercicios": [{"nome": "Pianinho dos olhos", "objetivo": "Massajar o contorno ocular de manhã", "inicio": "Pousa os anelares no rebordo ósseo inferior dos olhos.", "movimento": "Levanta e toca muito ao de leve, avançando em redor do contorno ósseo.", "id": 1, "segundos": 30}, {"nome": "Do nariz às têmporas", "objetivo": "Massajar a região abaixo dos olhos", "inicio": "Pousa os anelares junto ao nariz, sobre o rebordo ósseo inferior.", "movimento": "Desliza até às têmporas. Levanta os dedos antes de voltar, sem puxar a pele.", "id": 2, "segundos": 30}, {"nome": "O pequeno V", "objetivo": "Ativar a musculatura inferior dos olhos", "inicio": "Forma um V com os dedos médio e indicador junto aos cantos interno e externo, apoiados no osso. Olha ligeiramente para cima.", "movimento": "Eleva as pálpebras inferiores e relaxa, sem mover a cabeça nem pressionar os olhos.", "id": 3, "segundos": 30}, {"nome": "O piscar da coruja", "objetivo": "Coordenar pálpebras e boca", "inicio": "Faz um O com os lábios a cobrir os dentes. Apoia os indicadores no osso abaixo dos olhos, perto do nariz.", "movimento": "Olha ligeiramente para cima e pestaneja suavemente, mantendo o O e a testa relaxada.", "id": 4, "segundos": 30}, {"nome": "Olhos de espanto", "objetivo": "Abrir os olhos sem elevar as sobrancelhas", "inicio": "Abre bem os olhos, sem forçar nem enrugar a testa.", "movimento": "Fecha-os suavemente.", "id": 5, "segundos": 30}, {"nome": "Sorrir com os olhos", "objetivo": "Coordenar o contorno dos olhos e as maçãs do rosto", "inicio": "Olha em frente com os lábios juntos e relaxados.", "movimento": "Sorri elevando as bochechas até sentires uma ligeira contração sob os olhos, sem os apertar.", "id": 6, "segundos": 30}, {"nome": "O piscar maroto", "objetivo": "Controlar cada pálpebra separadamente", "inicio": "Fecha só o olho direito sem contrair a boca ou levantar as sobrancelhas.", "movimento": "Abre-o e fecha apenas o esquerdo.", "id": 7, "segundos": 30}, {"nome": "O elevador", "objetivo": "Mover os olhos sem mexer a testa", "inicio": "Olha para cima sem levantar a cabeça.", "movimento": "Olha para baixo sem baixar o queixo.", "id": 8, "segundos": 30}, {"nome": "O V fechado", "objetivo": "Sustentar o fecho suave das pálpebras", "inicio": "Forma um V com os dedos médio e indicador junto aos cantos dos olhos, apoiados no osso.", "movimento": "Fecha os olhos completamente, sem apertar nem franzir a testa. Relaxa.", "id": 9, "segundos": 30}, {"nome": "Onde está a Júlia?", "objetivo": "Treinar o olhar horizontal", "inicio": "Olha para a esquerda com a cabeça imóvel.", "movimento": "Olha para a direita sem mover as sobrancelhas.", "id": 10, "segundos": 30}, {"nome": "Sobrancelhas em resistência", "objetivo": "Coordenar o fecho dos olhos e o apoio das sobrancelhas", "inicio": "Apoia os indicadores horizontalmente no rebordo ósseo sob as sobrancelhas. Eleva-as ligeiramente.", "movimento": "Fecha os olhos sem apertar. Mantém o apoio no osso sem puxar a pele.", "id": 11, "segundos": 30}, {"nome": "A zangada", "objetivo": "Controlar o entrecenho com a testa estabilizada", "inicio": "Pousa a palma horizontalmente sobre a testa, acima das sobrancelhas.", "movimento": "Aproxima suavemente as sobrancelhas sem as levantar. Relaxa.", "id": 12, "segundos": 30}, {"nome": "As pinças da Júlia", "objetivo": "Massajar a região das sobrancelhas", "inicio": "Coloca o polegar e o indicador no início de cada sobrancelha.", "movimento": "Dá beliscões muito leves ao longo da sobrancelha até à extremidade exterior. Volta ao início.", "id": 13, "segundos": 30}, {"nome": "A Bela Adormecida", "objetivo": "Controlar a abertura das pálpebras", "inicio": "Pousa ambas as mãos na testa, com os mindinhos junto às sobrancelhas.", "movimento": "Desce os mindinhos até ao rebordo ósseo superior. Mantém um apoio suave no osso e abre os olhos sem pressionar as pálpebras móveis.", "id": 14, "segundos": 30}, {"nome": "A cascata", "objetivo": "Massajar a zona lateral do olhar", "inicio": "Coloca indicador, médio e anelar nas extremidades exteriores das sobrancelhas.", "movimento": "Desliza levemente pelas têmporas até à frente das orelhas. Levanta as mãos para voltar.", "id": 15, "segundos": 30}, {"nome": "Os óculos invisíveis", "objetivo": "Massajar o contorno ocular", "inicio": "Fecha os olhos. Passa os anelares pelo arco das sobrancelhas, do nariz para fora.", "movimento": "Regressa pelo rebordo ósseo inferior, sem pressionar os olhos.", "id": 16, "segundos": 30}, {"nome": "O despertar do olhar — Zanzhu (BL2)", "objetivo": "Relaxar o início das sobrancelhas", "inicio": "Fecha os olhos. Pousa os indicadores nas depressões ósseas no início das sobrancelhas.", "movimento": "Pressiona suavemente para cima, contra o osso, e solta.", "id": 17, "segundos": 30}, {"nome": "O arco do olhar — Yuyao (EX-HN4)", "objetivo": "Aliviar a sensação de tensão à volta dos olhos", "inicio": "Localiza o centro das sobrancelhas acima das pupilas. Fecha os olhos e apoia os indicadores.", "movimento": "Faz pequenos círculos sobre o osso com pressão ligeira.", "id": 18, "segundos": 30}, {"nome": "O olhar sereno — Sizhukong (SJ23)", "objetivo": "Relaxar a zona exterior dos olhos", "inicio": "Pousa os indicadores nas depressões ósseas nas extremidades exteriores das sobrancelhas.", "movimento": "Pressiona suavemente e solta devagar.", "id": 19, "segundos": 30}, {"nome": "O descanso das têmporas — Taiyang (EX-HN5)", "objetivo": "Descontrair as têmporas", "inicio": "Fecha os olhos. Apoia os dedos médios nas têmporas, um dedo atrás do ponto médio entre o fim da sobrancelha e o canto externo do olho.", "movimento": "Faz pequenos círculos muito leves.", "id": 20, "segundos": 30}, {"nome": "O olhar fresco — Sibai (ST2)", "objetivo": "Proporcionar conforto à zona inferior dos olhos", "inicio": "Olha em frente. Alinha os anelares com as pupilas, na pequena depressão abaixo do rebordo ósseo inferior.", "movimento": "Toca muito levemente sobre o osso e solta. Evita pressão profunda ou em direção ao olho.", "id": 21, "segundos": 30}, {"nome": "O elevador das bochechas", "objetivo": "Ativar os zigomáticos", "inicio": "Faz um O, cobrindo os dentes superiores com o lábio. Pousa os indicadores nas maçãs do rosto.", "movimento": "Tenta sorrir e elevar as bochechas sem destapar os dentes.", "id": 22, "segundos": 30}, {"nome": "O balão viajante", "objetivo": "Controlar as bochechas separadamente", "inicio": "Fecha os lábios e enche a bochecha direita com um pouco de ar.", "movimento": "Passa o ar para a esquerda, respirando normalmente pelo nariz.", "id": 23, "segundos": 30}, {"nome": "O sorriso esculpido", "objetivo": "Sustentar a elevação das bochechas", "inicio": "Junta os lábios sobre os dentes. Pousa os indicadores nos cantos da boca.", "movimento": "Sorri elevando as bochechas. Acompanha com os dedos até ao topo das maçãs do rosto, sem puxar.", "id": 24, "segundos": 30}, {"nome": "O peixe-balão", "objetivo": "Manter os lábios fechados contra resistência", "inicio": "Enche ligeiramente as bochechas de ar e pousa os dedos sobre elas.", "movimento": "Pressiona suavemente para dentro. Mantém o ar sem prender a respiração e relaxa.", "id": 25, "segundos": 30}, {"nome": "A peixinha", "objetivo": "Coordenar as bochechas e os lábios", "inicio": "Suga ligeiramente as bochechas e projeta os lábios.", "movimento": "Tenta sorrir mantendo as bochechas recolhidas. Relaxa.", "id": 26, "segundos": 30}, {"nome": "O sorriso irónico", "objetivo": "Elevar cada maçã do rosto separadamente", "inicio": "De lábios fechados, eleva apenas o canto direito da boca e a bochecha direita.", "movimento": "Relaxa e repete à esquerda. Mantém a testa quieta.", "id": 27, "segundos": 30}, {"nome": "O beijo e o sorriso", "objetivo": "Alternar a projeção dos lábios com a elevação das bochechas", "inicio": "Projeta os lábios como para dar um beijo.", "movimento": "Abre um sorriso mostrando os dentes e elevando as bochechas.", "id": 28, "segundos": 30}, {"nome": "As covinhas", "objetivo": "Descontrair a musculatura das bochechas", "inicio": "Suga ligeiramente as bochechas e pousa os indicadores nas covinhas.", "movimento": "Descontrai o rosto e massaja em pequenos círculos.", "id": 29, "segundos": 30}, {"nome": "As asas da borboleta", "objetivo": "Massajar as bochechas do centro para fora", "inicio": "Pousa indicador, médio e anelar junto às laterais do nariz.", "movimento": "Desliza levemente pelas maçãs do rosto até à frente das orelhas. Levanta as mãos para voltar.", "id": 30, "segundos": 30}, {"nome": "A língua teimosa", "objetivo": "Coordenar a língua e as bochechas", "inicio": "Empurra a bochecha direita por dentro com a língua. Oferece resistência suave com o indicador pelo exterior.", "movimento": "Troca de lado e de mão.", "id": 31, "segundos": 30}, {"nome": "O sorriso contrariado", "objetivo": "Elevar os cantos da boca contra resistência", "inicio": "Coloca os indicadores junto aos cantos da boca. Relaxa o maxilar.", "movimento": "Tenta sorrir enquanto os dedos oferecem ligeira resistência para baixo sem puxar a pele.", "id": 32, "segundos": 30}, {"nome": "O coelhinho", "objetivo": "Mobilizar o lábio superior e a zona nasolabial", "inicio": "Relaxa o rosto com os lábios juntos.", "movimento": "Mostra os dentes de cima levantando o lábio superior e franzindo ligeiramente o nariz.", "id": 33, "segundos": 30}, {"nome": "O tamborim", "objetivo": "Manter as bochechas insufladas durante a massagem", "inicio": "Enche ligeiramente as bochechas de ar com os lábios fechados.", "movimento": "Dá pequenos toques alternados com as pontas dos dedos e relaxa.", "id": 34, "segundos": 30}, {"nome": "O despertar das maçãs — Quanliao (SI18)", "objetivo": "Descontrair a região abaixo das maçãs do rosto", "inicio": "Pousa os dedos médios na depressão abaixo do osso da maçã do rosto, alinhada com o canto exterior do olho.", "movimento": "Pressiona suavemente e solta devagar.", "id": 35, "segundos": 30}, {"nome": "As maçãs de porcelana — Juliao (ST3)", "objetivo": "Relaxar a região central das bochechas", "inicio": "Coloca os dedos médios por baixo das pupilas, à altura da base das narinas.", "movimento": "Desenha círculos suaves sem arrastar a pele.", "id": 36, "segundos": 30}, {"nome": "As bochechas da avó", "objetivo": "Massajar a parte carnuda das bochechas", "inicio": "Pousa os polegares e os restantes dedos na zona carnuda das bochechas.", "movimento": "Dá pequenos beliscões muito suaves do centro para fora, soltando sem puxar.", "id": 37, "segundos": 30}, {"nome": "A cantora de ópera", "objetivo": "Coordenar lábios, bochechas e mandíbula", "inicio": "Abre a boca como se dissesses «AAAA», sem forçar.", "movimento": "Passa ao «IIII», afastando os cantos e elevando as bochechas. Podes fazê-lo em silêncio.", "id": 38, "segundos": 30}, {"nome": "As patinhas da Júlia", "objetivo": "Massajar suavemente a região sob as maçãs do rosto", "inicio": "Apoia indicadores e médios logo abaixo do osso das maçãs, junto ao nariz.", "movimento": "Faz toques ascendentes e levanta os dedos. Percorre a região até às orelhas e volta, mantendo a direção dos toques.", "id": 39, "segundos": 30}, {"nome": "O beijo indeciso", "objetivo": "Controlar o movimento lateral dos lábios", "inicio": "Faz um beijo e desloca os lábios para a direita.", "movimento": "Leva-os à esquerda sem mover a cabeça nem a mandíbula.", "id": 40, "segundos": 30}, {"nome": "O peixinho dourado", "objetivo": "Controlar a abertura da mandíbula", "inicio": "Mantém a cabeça direita e a língua no céu da boca.", "movimento": "Abre lentamente a boca mantendo a língua no palato e o queixo alinhado. Fecha sem forçar.", "id": 41, "segundos": 30}, {"nome": "O sorriso desafiante", "objetivo": "Coordenar a elevação dos cantos da boca e o movimento do queixo", "inicio": "Cobre os dentes com os lábios, sorri ligeiramente e apoia o indicador no queixo.", "movimento": "Eleva e projeta muito ligeiramente o queixo contra o dedo, sem dor. Mantém o sorriso.", "id": 42, "segundos": 30}, {"nome": "O quebra-nozes", "objetivo": "Relaxar os masséteres", "inicio": "Localiza os músculos laterais da mandíbula cerrando ligeiramente os dentes. Solta e pousa três dedos em cada lado.", "movimento": "Massaja em pequenos círculos com os dentes separados.", "id": 43, "segundos": 30}, {"nome": "O pêndulo", "objetivo": "Mobilizar lateralmente a mandíbula", "inicio": "De boca entreaberta, desloca suavemente a mandíbula para a direita.", "movimento": "Move-a para a esquerda sem mexer a cabeça. Usa uma amplitude pequena.", "id": 44, "segundos": 30}, {"nome": "O sorriso escondido", "objetivo": "Sustentar a elevação dos cantos da boca", "inicio": "Recolhe os lábios sobre os dentes com a boca fechada.", "movimento": "Eleva os cantos sem mostrar os lábios. Apoia os indicadores ao lado da boca sem puxar a pele.", "id": 45, "segundos": 30}, {"nome": "O queixo teimoso", "objetivo": "Trabalhar os músculos que abrem a mandíbula", "inicio": "Encosta o dorso da mão por baixo do queixo, cabeça direita.", "movimento": "Tenta abrir ligeiramente a boca enquanto a mão resiste e mantém a mandíbula imóvel.", "id": 46, "segundos": 30}, {"nome": "O contorno de seda", "objetivo": "Massajar a linha da mandíbula", "inicio": "Pousa três dedos de cada mão no centro do queixo.", "movimento": "Desliza muito suavemente ao longo da mandíbula até às orelhas. Levanta os dedos antes de voltar.", "id": 47, "segundos": 30}, {"nome": "As pinças da mandíbula", "objetivo": "Estimular suavemente a zona mandibular", "inicio": "Começa no queixo com os polegares por baixo da linha da mandíbula e os indicadores e médios por cima.", "movimento": "Faz pequenos beliscões superficiais até junto das orelhas sem puxar nem magoar.", "id": 48, "segundos": 30}, {"nome": "Os pontos do sorriso — Dicang (ST4)", "objetivo": "Descontrair os cantos da boca", "inicio": "Pousa os indicadores imediatamente ao lado dos cantos da boca, para o exterior.", "movimento": "Pressiona suavemente e solta devagar.", "id": 49, "segundos": 30}, {"nome": "A mandíbula tranquila — Jiache (ST6)", "objetivo": "Descontrair os masséteres", "inicio": "Localiza o músculo um dedo acima e à frente do ângulo da mandíbula. Pousa os dedos médios e separa os dentes.", "movimento": "Pressiona suavemente e solta devagar.", "id": 50, "segundos": 30}, {"nome": "O braço de ferro", "objetivo": "Estabilizar a mandíbula contra resistência lateral", "inicio": "Encosta a mão direita à direita do queixo. Tenta movê-lo contra a mão sem o deslocar.", "movimento": "Relaxa e repete à esquerda. Usa pouca força e não cerres os dentes.", "id": 51, "segundos": 30}, {"nome": "Mê, mê, mê!", "objetivo": "Coordenar o fecho e o afastamento dos lábios", "inicio": "Junta os lábios para dizer «MMMM».", "movimento": "Afasta os cantos para dizer «ÊÊÊ». Junta os sons em «Mê, mê, mê».", "id": 52, "segundos": 30}, {"nome": "O botão da calma — Chengjiang (CV24)", "objetivo": "Descontrair a zona entre o lábio inferior e o queixo", "inicio": "Pousa o indicador na depressão central entre o lábio inferior e o queixo.", "movimento": "Faz pequenos círculos com pressão suave.", "id": 53, "segundos": 30}, {"nome": "A tartaruga", "objetivo": "Coordenar os lábios superior e inferior", "inicio": "Eleva o lábio inferior sobre o superior, sem usar os dentes.", "movimento": "Desce o lábio superior sobre o inferior, sem forçar.", "id": 54, "segundos": 30}, {"nome": "O beijo à lua", "objetivo": "Mobilizar o pescoço e a região sob o queixo", "inicio": "Endireita as costas, relaxa os ombros e eleva ligeiramente o queixo.", "movimento": "Projeta os lábios num beijo para cima, sem inclinar demasiado a cabeça.", "id": 55, "segundos": 30}, {"nome": "A tartaruga envergonhada", "objetivo": "Trabalhar o alinhamento da cabeça e do pescoço", "inicio": "Olha em frente e relaxa os ombros.", "movimento": "Recua o queixo na horizontal sem baixar a cabeça. Volta ao início.", "id": 56, "segundos": 30}, {"nome": "A língua poderosa", "objetivo": "Ativar a zona debaixo do queixo", "inicio": "Fecha os lábios e separa ligeiramente os dentes.", "movimento": "Pressiona suavemente a língua contra o céu da boca sem cerrar os dentes.", "id": 57, "segundos": 30}, {"nome": "A cabeça teimosa", "objetivo": "Trabalhar os músculos laterais do pescoço", "inicio": "Pousa a mão direita acima da orelha e tenta inclinar a cabeça para a direita sem a mover.", "movimento": "Relaxa e repete à esquerda. Usa muito pouca força e mantém os ombros soltos.", "id": 58, "segundos": 30}, {"nome": "A orelha curiosa", "objetivo": "Alongar a zona lateral do pescoço", "inicio": "Aproxima a orelha direita do ombro sem o levantar nem puxar a cabeça.", "movimento": "Regressa ao centro e repete à esquerda.", "id": 59, "segundos": 30}, {"nome": "O escoamento", "objetivo": "Complementar a massagem facial com uma manobra cervical superficial", "inicio": "Pousa as mãos espalmadas de ambos os lados do pescoço, abaixo das orelhas.", "movimento": "Mobiliza apenas a pele para trás e para baixo. Solta sem comprimir o pescoço.", "id": 60, "segundos": 30}, {"nome": "A cusca", "objetivo": "Trabalhar a rotação do pescoço", "inicio": "Roda devagar a cabeça para a direita, queixo paralelo ao chão.", "movimento": "Volta ao centro e roda para a esquerda sem mexer os ombros.", "id": 61, "segundos": 30}, {"nome": "Beijinhos para todos", "objetivo": "Coordenar a rotação cervical e o movimento dos lábios", "inicio": "Vira a cabeça à direita, eleva ligeiramente o queixo e manda um beijo.", "movimento": "Regressa ao centro e repete à esquerda.", "id": 62, "segundos": 30}, {"nome": "A testa contra a parede", "objetivo": "Ativar a parte anterior do pescoço", "inicio": "Encosta a palma da mão à testa e relaxa os ombros.", "movimento": "Tenta inclinar a cabeça para a frente. Opõe resistência suave sem a deixar mover.", "id": 63, "segundos": 30}, {"nome": "A almofada invisível", "objetivo": "Ativar a parte posterior do pescoço", "inicio": "Entrelaça os dedos atrás da cabeça, com os cotovelos abertos e os ombros relaxados.", "movimento": "Empurra levemente para trás contra as mãos, mantendo a cabeça imóvel.", "id": 64, "segundos": 30}, {"nome": "A língua de fora", "objetivo": "Mobilizar a língua e a zona sob o queixo", "inicio": "Endireita as costas, eleva ligeiramente o queixo e abre a boca.", "movimento": "Deita a língua de fora em direção ao nariz, sem forçar.", "id": 65, "segundos": 30}, {"nome": "As portas da drenagem", "objetivo": "Massajar superficialmente a base do pescoço", "inicio": "Coloca os indicadores acima das clavículas e os médios abaixo.", "movimento": "Mobiliza suavemente a pele para baixo e solta. Não comprimas o pescoço.", "id": 66, "segundos": 30}, {"nome": "O ferro de engomar", "objetivo": "Relaxar a testa", "inicio": "Pousa os dedos no centro da testa, acima das sobrancelhas.", "movimento": "Desliza até às têmporas. Começa cada passagem um pouco mais acima, até à raiz do cabelo.", "id": 67, "segundos": 30}, {"nome": "O código Morse", "objetivo": "Descontrair o entrecenho", "inicio": "Aproxima o indicador e o médio de uma mão do espaço entre as sobrancelhas.", "movimento": "Dá toques leves, alternando os dois dedos.", "id": 68, "segundos": 30}, {"nome": "A desconfiada", "objetivo": "Controlar cada sobrancelha separadamente", "inicio": "Levanta só a sobrancelha direita. Se precisares, apoia um dedo na outra.", "movimento": "Solta e troca de lado.", "id": 69, "segundos": 30}, {"nome": "Os caracóis da testa", "objetivo": "Relaxar a testa", "inicio": "Fecha as mãos sem apertar e pousa os nós dos dedos acima das sobrancelhas.", "movimento": "Faz pequenos círculos até à raiz do cabelo, com um toque leve.", "id": 70, "segundos": 30}, {"nome": "A surpresa adormecida", "objetivo": "Coordenar a testa e as pálpebras", "inicio": "Fecha os olhos sem apertar.", "movimento": "Mantém os olhos fechados, levanta ligeiramente as sobrancelhas e relaxa.", "id": 71, "segundos": 30}, {"nome": "O terceiro olho — Yintang (EX-HN3)", "objetivo": "Relaxar o entrecenho", "inicio": "Fecha os olhos e coloca o indicador entre as sobrancelhas.", "movimento": "Desenha círculos pequeninos e suaves. Inverte o sentido a meio.", "id": 72, "segundos": 30}, {"nome": "A franja rebelde", "objetivo": "Mobilizar o couro cabeludo", "inicio": "Pousa as polpas dos dedos afastados na raiz do cabelo, junto à testa.", "movimento": "Move a pele ligeiramente para trás, sem puxar o cabelo. Solta.", "id": 73, "segundos": 30}, {"nome": "A coitadinha", "objetivo": "Controlar a parte interna das sobrancelhas", "inicio": "Deixa a testa solta.", "movimento": "Levanta só as pontas das sobrancelhas junto ao nariz, sem as aproximar. Relaxa.", "id": 74, "segundos": 30}, {"nome": "A diva", "objetivo": "Controlar a parte externa das sobrancelhas", "inicio": "Pousa os indicadores nas pontas internas das sobrancelhas.", "movimento": "Tenta levantar só as pontas externas. Relaxa.", "id": 75, "segundos": 30}, {"nome": "Os botões da serenidade — Yangbai (GB14)", "objetivo": "Relaxar a testa", "inicio": "Olha em frente. Pousa os dedos médios uma largura de polegar acima das sobrancelhas, alinhados com as pupilas.", "movimento": "Faz pequenos círculos suaves e inverte a meio.", "id": 76, "segundos": 30}, {"nome": "O beijo de gato", "objetivo": "Praticar o pestanejar completo", "inicio": "Fecha os olhos devagar, sem apertar.", "movimento": "Abre-os lentamente.", "id": 77, "segundos": 30}, {"nome": "O abre-cortinas", "objetivo": "Descontrair o entrecenho", "inicio": "Pousa os indicadores na vertical, lado a lado, entre as sobrancelhas.", "movimento": "Afasta-os suavemente sem esticar a pele. Levanta e volta ao centro.", "id": 78, "segundos": 30}, {"nome": "A máquina de lavar", "objetivo": "Coordenar língua e lábios", "inicio": "Com a boca fechada, passa a ponta da língua entre os dentes e os lábios, a toda a volta.", "movimento": "Inverte o sentido.", "id": 79, "segundos": 30}, {"nome": "O bigode invisível", "objetivo": "Mobilizar os dois lábios", "inicio": "Coloca um pouco de ar entre o lábio superior e os dentes.", "movimento": "Passa o ar para baixo, entre o lábio inferior e os dentes.", "id": 80, "segundos": 30}, {"nome": "O bigode de Dalí", "objetivo": "Controlar o lábio superior", "inicio": "Pousa o indicador na horizontal entre o nariz e a boca, sem tapar as narinas.", "movimento": "Eleva e projeta o lábio superior para segurar o dedo. Relaxa.", "id": 81, "segundos": 30}, {"nome": "O fecho de correr", "objetivo": "Massajar os lábios", "inicio": "Junta os lábios. Coloca os indicadores por cima e os polegares por baixo.", "movimento": "Belisca os dois lábios juntos com muita suavidade, do centro até aos cantos, sem puxar.", "id": 82, "segundos": 30}, {"nome": "O desaparecimento dos lábios", "objetivo": "Coordenar os músculos à volta da boca", "inicio": "Forma um O com os lábios recolhidos a cobrir os dentes.", "movimento": "Fecha a boca mantendo os lábios recolhidos, sem os morder.", "id": 83, "segundos": 30}, {"nome": "O nariz curioso — Yingxiang (LI20)", "objetivo": "Descontrair a zona junto ao nariz", "inicio": "Pousa os indicadores nas pequenas depressões junto às abas do nariz, sem tapar as narinas.", "movimento": "Faz pequenos círculos leves. Inverte o sentido a meio.", "id": 84, "segundos": 30}, {"nome": "Os caminhos do sorriso", "objetivo": "Massajar os sulcos nasolabiais", "inicio": "Pousa os indicadores junto aos cantos da boca.", "movimento": "Sobe em pequenos círculos até às abas do nariz. Levanta as mãos e recomeça.", "id": 85, "segundos": 30}, {"nome": "A birrenta", "objetivo": "Mobilizar o lábio inferior", "inicio": "Deixa os lábios soltos.", "movimento": "Eleva e projeta apenas o lábio inferior, como num beicinho. Relaxa.", "id": 86, "segundos": 30}, {"nome": "A motorizada", "objetivo": "Soltar os lábios", "inicio": "Encosta os lábios sem os apertar.", "movimento": "Faz vibrar os lábios num «brrrr» suave. Descansa.", "id": 87, "segundos": 30}, {"nome": "Não acordes o Nicolau!", "objetivo": "Controlar o fecho dos lábios", "inicio": "Deixa os lábios soltos e os dentes separados.", "movimento": "Pressiona os lábios um contra o outro, sem os recolher nem cerrar os dentes. Relaxa.", "id": 88, "segundos": 30}, {"nome": "O pincel mágico", "objetivo": "Mobilizar a zona dos sulcos por dentro", "inicio": "Por dentro da boca, leva a ponta da língua do canto direito até perto da aba do nariz, seguindo o sulco.", "movimento": "Repete do lado esquerdo.", "id": 89, "segundos": 30}, {"nome": "O beijo proibido", "objetivo": "Projetar os lábios contra resistência", "inicio": "Põe os indicadores na vertical à frente dos lábios.", "movimento": "Dá um beijo contra a resistência leve dos dedos. Relaxa.", "id": 90, "segundos": 30}, {"nome": "O despenteado perfeito", "objetivo": "Massajar todo o couro cabeludo", "inicio": "Com as duas mãos, passa as polpas dos dedos da testa para trás, sem puxar o cabelo.", "movimento": "Depois, das orelhas para trás. Por fim, da nuca para cima.", "id": 91, "segundos": 30, "etapas": ["Com as duas mãos, passa as polpas dos dedos da testa para trás, sem puxar o cabelo.", "Agora, das orelhas para trás, com as duas mãos.", "Por fim, da nuca para cima, com as duas mãos."]}, {"nome": "O abraço do rosto", "objetivo": "Massajar o rosto para uma sensação de leveza", "inicio": "Junta as duas mãos abertas junto ao nariz, uma de cada lado.", "movimento": "Desliza muito levemente sobre as bochechas até às orelhas, sem esticar a pele nem tocar nos olhos. Levanta as mãos e volta ao centro.", "id": 92, "segundos": 30}], "ciclo": [[1, 22, 40, 55, 67, 79, 2, 23, 41, 91], [3, 56, 68, 80, 24, 4, 42, 25, 57, 92], [69, 81, 5, 43, 26, 6, 58, 70, 82, 91], [44, 27, 7, 8, 28, 45, 59, 71, 83, 92], [9, 29, 46, 10, 60, 72, 84, 30, 11, 91], [47, 31, 61, 73, 85, 12, 48, 32, 13, 92], [62, 74, 86, 49, 33, 14, 15, 34, 50, 91], [63, 75, 87, 16, 35, 51, 17, 64, 76, 92], [88, 36, 18, 52, 37, 65, 77, 89, 19, 91], [53, 38, 20, 66, 78, 90, 54, 39, 21, 92]]}
 const D=catalog.exercicios.map(e=>[e.nome,e.inicio+' '+e.movimento,({10:7,25:4,59:6,77:0,91:15,92:16})[e.id]??17,e])
 function morning(n){return catalog.ciclo[((n-data.start)%10+10)%10].map(i=>D[i-1])}
-function cue(){if(mode&&active[pos][3].swap&&elapsed>=step/2)return "Agora, troca de mão.";return active[pos][3]?.etapas?.[Math.min(2,Math.floor(elapsed/10))]||active[pos][1]}
+function cue(){if(mode&&active[pos][3].swap&&elapsed>=step/2)return switchSide[active[pos][3].side]||"Agora, troca de mão.";if(mode)return active[pos][1];if(active[pos][3].id===79)return elapsed<15?active[pos][3].inicio:"Agora, inverte o sentido.";return active[pos][3]?.etapas?.[Math.min(2,Math.floor(elapsed/10))]||active[pos][1]}
 let phase=-1
 const marks={17:[17,166],18:[47,157],19:[81,165],20:[96,176],21:[47,222],35:[74,230],36:[47,240],49:[47,269],50:[77,263],53:[0,292],72:[0,166],76:[47,130],84:[24,236]}
 function daisy(x,y,r){
@@ -64,23 +133,37 @@ function fixedPic(e,night){
  return svg.replace('</svg>',dot(x,y)+(x?dot(-x,y):'')+'</svg>')
 }
 const nightLocations={
+ 84:[[566,613],[718,615]],36:[[517,640],[773,642]],35:[[460,616],[828,619]],53:[[642,800]],GV26:[[643,673]],
+ TE17:[[604,491]],ST12:[[1173,612],[1489,612]],earH:[[403,636]],earS:[[715,242]],earM:[[724,559]],PC6:[[320,1025]],
+ CV12:[[625,395]],ST25:[[468,683],[782,683]],ST36:[[370,566]],SP9:[[1286,454]],
+ KI3:[[701,498]],KI7:[[699,321]],KI1:[[1322,373]],LI11:[[595,777]],
+ SP6:[[630,240]],LR3:[[393,464]],Anmian:[[1272,499]],CV4:[[625,902]],
+
  17:[[586,422],[711,434]],18:[[512,411],[779,418]],19:[[426,437],[851,449]],
  20:[[403,471],[866,483]],72:[[647,429]],21:[[518,575],[772,588]],50:[[449,749],[823,756]],
  LI4:[[985,591]],lung:[[345,480]],heart:[[469,524]],diaphragm:[[407,581]],solar:[[337,573]],
  PC8:[[298,526]],HT7:[[409,829]],stomach:[[257,635]],liver:[[447,627]],kidney:[[347,663]],
  gut:[[356,747]],LU9:[[239,811]],PC7:[[323,821]],GV20:[[467,389]],CV17:[[1325,811]]
 }
+const photoViews={
+ TE17:['zonas',0],ST12:['zonas',1],earH:['orelha'],earS:['orelha'],earM:['orelha'],
+ ST36:['joelho',0],SP9:['joelho',1],CV12:['abdomen'],ST25:['abdomen'],CV4:['abdomen'],
+ KI3:['tornozelo',0],KI7:['tornozelo',0],KI1:['tornozelo',1],SP6:['tornozelo',0],
+ LI11:['cotovelo'],LR3:['pe',0],Anmian:['pe',1],PC6:['noite1',null],GV26:['noite0']
+}
 function nightPhoto(e,dot){
- const id=e.id,face=!!marks[id],top=id==='GV20',chest=id==='CV17',back=id==='LI4'
- const hand=!face&&!top&&!chest,flip=hand&&(e.left||(e.swap&&elapsed>=step/2))
- const sheet=face?0:hand?1:2
- const [x,y,size]=face?[0,0,1254]:top?[1,1,885]:chest?[889,1,885]:[back?632:5,51,617]
- const span=hand?900:size,scale=420/span
- const dx=(span-size)/2-x,dy=-y
- const src='anim/noite'+sheet+'.webp'
- const picture='<image href="'+src+'" x="'+dx+'" y="'+dy+'" width="'+(sheet===2?1774:1254)+'" height="'+(sheet===2?887:1254)+'"/>'
+ const id=e.id
+ const [name,panel]=photoViews[id]|| (marks[id]?['noite0']:id==='GV20'?['noite2',0]:id==='CV17'?['noite2',1]:['noite1',null])
+ const hand=panel===null,wide=typeof panel==='number',flip=e.left||(e.swap&&elapsed>=step/2)
+ const size=wide?887:1254
+ const span=hand?(id==='PC6'?620:900):size,scale=420/span
+ const dx=hand?(span-627)/2-(id==='LI4'?627:0):wide?-panel*size:0
+ const dy=hand?(id==='PC6'?-630:-51):0
+ const src='anim/'+name+'.webp'
+ const picture='<image href="'+src+'" x="'+dx+'" y="'+dy+'" width="'+(wide?1774:1254)+'" height="'+size+'"/>'
  const dots=nightLocations[id].map(([a,b])=>dot((a+dx)*scale,(b+dy)*scale,e.zone)).join('')
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420"><defs><clipPath id="nightMask"><rect x="'+(hand?69:4)+'" y="4" width="'+(hand?282:412)+'" height="412" rx="28"/></clipPath></defs><g clip-path="url(#nightMask)"><g transform="'+(flip?'translate(420 0) scale(-1 1)':'translate(0 0)')+'"><g transform="scale('+scale+')">'+picture+'</g>'+dots+'</g></g></svg>'
+ const inset=hand&&id!=='PC6'?69:4
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420"><defs><clipPath id="nightMask"><rect x="'+inset+'" y="4" width="'+(420-2*inset)+'" height="412" rx="28"/></clipPath></defs><g clip-path="url(#nightMask)"><g transform="'+(flip?'translate(420 0) scale(-1 1)':'translate(0 0)')+'"><g transform="scale('+scale+')">'+picture+'</g>'+dots+'</g></g></svg>'
 }
 
 const facePoint=(id,title,voice)=>[title,voice,0,{...D[id-1][3]}]
@@ -90,8 +173,49 @@ function point(id,title,objetivo,voice,xy,zone=false,left=false){
 function zone(id,name,x,y,where,left=false){
  return point(id,name,'Massajar a palma para relaxar. A associação desta zona a «'+name+'» é tradicional. Não está demonstrado um efeito nos órgãos.',where+' Massaja a zona assinalada com suavidade.',[x,y],true,left)
 }
+const renewal=[
+ facePoint(84,'Yingxiang · IG20','Pousa as pontas dos dedos nos sulcos junto às asas do nariz. Toca ao de leve e solta. Faz pausas entre os toques.'),
+ facePoint(36,'Juliao · E3','Desloca os dedos para fora, até à vertical das pupilas, à altura da base do nariz. Toca suavemente nas duas bochechas e solta.'),
+ facePoint(35,'Quanliao · ID18','Segue até à zona logo abaixo das maçãs do rosto, na vertical do canto externo dos olhos. Toca ao de leve e solta, sem puxar a pele.'),
+ point('TE17','Yifeng · TA17','Atrás dos lóbulos das orelhas','Pousa um dedo atrás de cada lóbulo da orelha. Faz pequenos toques à superfície, com pausas. Não carregues no pescoço.'),
+ point('ST12','Quepen · E12','Acima das clavículas','Pousa os dedos na pele logo acima do meio de cada clavícula. Apenas um toque muito leve, sem comprimir. Retira os dedos e descansa.')
+]
+const calm=[
+ point('earH','Ponto da Fome','Trago','Na parte de baixo do trago, a pequena saliência à frente da entrada do ouvido, toca ao de leve e solta. Fica sempre por fora. Faz o mesmo na outra orelha.'),
+ point('earS','Shenmen auricular','Fossa triangular','Na parte superior da orelha, encontra a pequena depressão triangular entre as duas pregas. Toca suavemente e solta. Repete do outro lado.'),
+ point('earM','Ponto do Estômago','Raiz da hélice','Segue a curva exterior da orelha até à dobra que entra na concha. Toca ao de leve no fim dessa dobra, fora do canal auditivo. Solta e muda de lado.'),
+ point('GV26','Renzhong · VG26','Sulco entre o nariz e o lábio superior','Pousa a ponta de um dedo no sulco entre o nariz e o lábio superior, um pouco abaixo do nariz. Toca suavemente e solta.'),
+ facePoint(53,'Chengjiang · VC24','Relaxa o maxilar. Toca ao de leve no centro da dobra entre o lábio inferior e o queixo. Solta e faz uma pausa.'),
+ point('PC6','Neiguan · PC6','Face interna do antebraço','Com a palma virada para cima, mede três dedos a partir da prega do pulso, em direção ao cotovelo. Entre os dois tendões, toca suavemente e solta.',[320,1025])
+]
+function twoRounds(points){
+ return [...points,...points].map(([title,voice,type,item],i)=>[title,(i===points.length&&!item.warning?'Mais uma volta. ':'')+voice,type,{...item,seconds:300/points.length}])
+}
+const bellyWarning='Na gravidez, com dor abdominal, hérnia ou cirurgia recente, salta este ponto.'
+function touch(id,name,where,words,side='',warning=''){
+ return [name,(warning?warning+' ':'')+words,0,{id,objetivo:where,swap:!!side,side,warning}]
+}
+const digestion=[
+ touch('CV12','Zhongwan · VC12','Acima do umbigo, mede quatro dedos juntos mais a largura do polegar.','A partir do umbigo, mede para cima quatro dedos juntos mais a largura do polegar. Faz pequenos círculos muito leves sobre o pijama. Sem pressionar. Faz pausas.', '',bellyWarning),
+ touch('ST25','Tianshu · E25','Ao lado do umbigo','À altura do umbigo, pousa os dedos de cada lado, a cerca de três dedos do centro. Desenha círculos muito suaves e descansa.', '',bellyWarning),
+ touch('ST36','Zusanli · E36','Face externa da perna','Mede quatro dedos abaixo da rótula. Desloca um dedo para fora da crista da tíbia, na parte muscular. Toca suavemente e solta.','perna'),
+ touch('SP9','Yinlingquan · BP9','Face interna da perna','Na parte interna da perna, encontra a pequena depressão logo abaixo da saliência da tíbia junto ao joelho. Pousa os dedos sem carregar e solta.','perna')
+]
+const cool=[
+ touch('KI3','Taixi · R3','Face interna do tornozelo','Encontra a depressão entre o osso interno do tornozelo e o tendão de Aquiles. Pousa um dedo, sem pressionar, e solta.','tornozelo'),
+ touch('KI1','Yongquan · R1','Planta do pé','Dobra ligeiramente os dedos do pé. Toca na pequena depressão da planta, atrás da parte almofadada, a cerca de um terço do caminho até ao calcanhar. Solta e descansa.','pé'),
+ touch('KI7','Fuliu · R7','Acima do tornozelo','Na face interna da perna, sobe cerca de três larguras de dedo a partir do ponto Taixi. Fica à frente do tendão de Aquiles. Toca ao de leve e solta.','tornozelo'),
+ touch('LI11','Quchi · IG11','Dobra externa do cotovelo','Dobra o braço. Na extremidade da prega do cotovelo do lado do polegar, pousa um dedo, toca suavemente e solta.','braço')
+]
+const sleepNight=[
+ touch('SP6','Sanyinjiao · BP6','Face interna da perna','Mede quatro dedos acima da saliência interna do tornozelo. Logo atrás do bordo da tíbia, toca suavemente e solta.','perna','Se estás grávida, salta este ponto.'),
+ touch('LR3','Taichong · F3','Peito do pé','No peito do pé, segue o espaço entre o primeiro e o segundo dedos até à depressão antes de os ossos se juntarem. Toca ao de leve e solta.','pé'),
+ touch('Anmian','Anmian','Atrás da orelha','Atrás de cada orelha, a meio caminho entre a zona do lóbulo e a base do crânio, pousa os dedos à superfície. Solta devagar. Não comprimas o pescoço.'),
+ touch('CV4','Guanyuan · VC4','Abaixo do umbigo','Aquece as mãos. Pousa uma palma sobre o pijama, cerca de quatro dedos abaixo do umbigo. Deixa a mão repousar, sem exercer pressão.', '',bellyWarning)
+]
+
 const nights=[
- [point('LI4','Hegu','Tradicionalmente usado para aliviar a tensão e dores de cabeça.','Se estás grávida, salta este ponto. No dorso da mão, entre o polegar e o indicador, toca suavemente e solta. Evita pele irritada.',[143,193]),
+ [point('LI4','Hegu','Tradicionalmente usado para aliviar a tensão e dores de cabeça.','Se estás grávida, salta este ponto. No dorso da mão, entre o polegar e o indicador, toca suavemente e solta.',[143,193]),
  zone('lung','Pulmões',214,177,'Na parte de cima da palma, abaixo dos dedos.'),
  zone('heart','Coração',268,193,'Na palma esquerda, abaixo do mindinho. Mantém o toque confortável.',true),
  zone('diaphragm','Diafragma',256,216,'Na faixa transversal abaixo da base dos dedos.'),
@@ -112,16 +236,101 @@ const nights=[
  facePoint(50,'Jiache','Separa os dentes. Toca no músculo junto ao ângulo da mandíbula dos dois lados, com suavidade, e solta.'),
  facePoint(21,'Sibai','Toca muito levemente na maçã do rosto, abaixo do osso que contorna o olho, em linha com a pupila. Não carregues nos olhos.'),
  facePoint(19,'Sizhukong','Pousa os dedos na ponta de fora das sobrancelhas, sobre o osso. Toca ao de leve e solta.'),
- point('GV20','Baihui','Terminar a sessão com um toque relaxante no couro cabeludo.','No topo da cabeça, a meio da linha imaginária que une as pontas das orelhas, pousa os dedos sem fazer força.')]
+ point('GV20','Baihui','Terminar a sessão com um toque relaxante no couro cabeludo.','No topo da cabeça, a meio da linha imaginária que une as pontas das orelhas, pousa os dedos sem fazer força.')],
+ twoRounds(renewal),twoRounds(calm),twoRounds(digestion),twoRounds(cool),twoRounds(sleepNight)
 ]
-const durationAt=k=>mode?(k<5?60:50):30
+const pointGoals={
+ "LI4": "Estimula o ponto Hegu (IG4), tradicionalmente usado para aliviar dores de cabeça e a tensão no rosto e na mandíbula.",
+ "lung": "Estimula a zona reflexa dos pulmões, associada na reflexologia a uma respiração mais profunda e ao alívio da tensão no peito.",
+ "heart": "Estimula a zona reflexa do coração, tradicionalmente associada à circulação sanguínea e ao alívio da agitação ligada ao stress.",
+ "diaphragm": "Estimula a zona reflexa do diafragma, associada na reflexologia ao relaxamento da musculatura respiratória e a uma respiração mais ampla.",
+ "solar": "Estimula a zona reflexa do plexo solar, tradicionalmente associada ao alívio da ansiedade e da sensação de aperto na boca do estômago.",
+ "PC8": "Estimula o ponto Laogong (PC8), tradicionalmente usado para acalmar a agitação mental e aliviar a sensação de calor nas palmas das mãos.",
+ "HT7": "Estimula o ponto Shenmen (C7), tradicionalmente usado para aliviar a inquietação e os pensamentos repetitivos que dificultam o adormecer.",
+ "stomach": "Estimula a zona reflexa do estômago, associada na reflexologia ao alívio das náuseas e da sensação de enfartamento após as refeições.",
+ "liver": "Estimula a zona reflexa do fígado, tradicionalmente associada à digestão das gorduras e ao alívio da sensação de peso após refeições mais ricas.",
+ "kidney": "Estimula a zona reflexa dos rins, associada na reflexologia ao equilíbrio dos líquidos e ao alívio da sensação de inchaço.",
+ "gut": "Estimula a zona reflexa dos intestinos, tradicionalmente associada à regulação do trânsito intestinal e ao alívio da prisão de ventre e da distensão abdominal.",
+ "LU9": "Estimula o ponto Taiyuan (P9), tradicionalmente usado para aliviar a tosse e a irritação da garganta.",
+ "PC7": "Estimula o ponto Daling (PC7), tradicionalmente usado para aliviar a tensão no pulso e acalmar a agitação mental ao deitar.",
+ "CV17": "Estimula o ponto Shanzhong (VC17), tradicionalmente associado ao relaxamento da musculatura do peito e a uma respiração mais tranquila.",
+ "GV20": "Estimula o ponto Baihui (VG20), tradicionalmente usado para aliviar dores de cabeça e acalmar a agitação mental antes de dormir.",
+ "TE17": "Estimula o ponto Yifeng (TA17), tradicionalmente usado para aliviar o inchaço das bochechas e a tensão junto à articulação da mandíbula.",
+ "ST12": "Estimula o ponto Quepen (E12), tradicionalmente usado para aliviar a tensão e o desconforto na zona acima das clavículas.",
+ "earH": "Estimula o ponto auricular da Fome, tradicionalmente associado à regulação do apetite e à diminuição da vontade de comer entre refeições.",
+ "earS": "Estimula o ponto auricular Shenmen, tradicionalmente usado para aliviar a ansiedade e a tensão emocional que podem despertar a vontade de comer.",
+ "earM": "Estimula o ponto auricular do Estômago, tradicionalmente associado à sensação de saciedade e ao alívio do desconforto após as refeições.",
+ "GV26": "Estimula o ponto Renzhong (VG26), tradicionalmente usado para aliviar a tensão dos músculos em redor da boca e a rigidez da mandíbula.",
+ "PC6": "Estimula o ponto Neiguan (PC6), que pode ajudar a aliviar as náuseas e a sensação de estômago embrulhado.",
+ "CV12": "Estimula o ponto Zhongwan (VC12), tradicionalmente usado para aliviar a digestão lenta, o enfartamento e a distensão na parte superior do abdómen.",
+ "ST25": "Estimula o ponto Tianshu (E25), tradicionalmente associado à regulação do trânsito intestinal e ao alívio da prisão de ventre e do inchaço abdominal.",
+ "ST36": "Estimula o ponto Zusanli (E36), tradicionalmente usado para aliviar o desconforto digestivo, as náuseas e a sensação de peso após as refeições.",
+ "SP9": "Estimula o ponto Yinlingquan (BP9), tradicionalmente associado ao equilíbrio dos líquidos e ao alívio da sensação de pernas pesadas e inchadas.",
+ "KI3": "Estimula o ponto Taixi (R3), associado na medicina chinesa ao equilíbrio do Yin e ao alívio da sensação de calor interno durante os afrontamentos.",
+ "KI1": "Estimula o ponto Yongquan (R1), tradicionalmente usado para acalmar a agitação e aliviar a sensação de calor que dificulta o adormecer.",
+ "KI7": "Estimula o ponto Fuliu (R7), tradicionalmente associado à regulação da transpiração e ao alívio dos suores noturnos.",
+ "LI11": "Estimula o ponto Quchi (IG11), associado na medicina chinesa à dissipação do calor e ao alívio da sensação de calor intenso.",
+ "SP6": "Estimula o ponto Sanyinjiao (BP6), tradicionalmente usado para aliviar a inquietação e as dificuldades de sono durante a menopausa.",
+ "LR3": "Estimula o ponto Taichong (F3), tradicionalmente usado para aliviar a irritabilidade e a tensão emocional acumulada ao longo do dia.",
+ "Anmian": "Estimula o ponto Anmian, tradicionalmente usado para facilitar o adormecer e reduzir os despertares durante a noite.",
+ "CV4": "Estimula o ponto Guanyuan (VC4), tradicionalmente associado ao alívio da tensão e do desconforto na parte inferior do abdómen e na região pélvica.",
+ "17": "Estimula o ponto de acupressão facial e a circulação local, aliviando a tensão nos músculos corrugadores e no nervo supraorbital para reduzir a fadiga ocular e as dores de cabeça tensionais.",
+ "18": "Estimula o ponto de acupressão Yuyao e o nervo supraorbital, aliviando a tensão acumulada no centro das sobrancelhas, a fadiga ocular e o peso nas pálpebras superiores.",
+ "20": "Estimula o ponto de acupressão extra-meridiano Taiyang (EX-HN5) e relaxa o músculo temporal, aliviando dores de cabeça laterais (enxaquecas tensionais), fadiga ocular e tensão acumulada na mandíbula.",
+ "72": "Estimula o ponto de acupressão extra-meridiano Yintang (EX-HN3) e o músculo prócero, aliviando a tensão no entrecenho, a fadiga mental e as dores de cabeça.",
+ "50": "Estimula o ponto de acupressão Estômago 6 (Jiache), descontraindo profundamente o músculo masséter para aliviar o bruxismo e a tensão maxilar.",
+ "21": "Estimula o ponto de acupressão e a microcirculação infraorbital, ajudando a drenar papos, suavizar olheiras e aliviar o cansaço na zona inferior dos olhos.",
+ "19": "Estimula o ponto de acupressão Triplo Aquecedor 23 (Sizhukong) e a porção lateral do músculo orbicular dos olhos, aliviando a fadiga ocular, a tensão nas têmporas e prevenindo \"pés de galinha\".",
+ "84": "Estimula o ponto de acupressão Intestino Grosso 20 (Yingxiang) e o músculo levantador do lábio superior e da asa do nariz, aliviando a tensão nasal e suavizando o topo do bigode chinês.",
+ "36": "Estimula o ponto de acupressão Estômago 3 (Juliao), relaxando a musculatura profunda das bochechas para suavizar o sulco nasogeniano.",
+ "35": "Estimula o ponto de acupressão Intestino Delgado 18 (Quanliao), aliviando a tensão no masséter e nos zigomáticos para desinchar e suavizar o contorno facial.",
+ "53": "Estimula o ponto de acupressão Vaso Conceção 24 (Chengjiang), relaxando a tensão no músculo mentoniano para suavizar o vinco sob o lábio inferior."
+}
+for(const night of nights)for(const [,,,item] of night){item.objetivo=pointGoals[item.id]}
+const durationAt=k=>mode?(active[k][3].seconds??(k<5?60:50)):30
+const themes=['Relaxar ao fim do dia','Preparar o sono','Renovação e elasticidade da pele','Ansiedade alimentar e saciedade','Digestão e inchaço','Menopausa · Calor e agitação','Menopausa · Sono e humor']
+const switchSide={perna:'Agora, muda de perna.',tornozelo:'Agora, passa ao outro tornozelo.',pé:'Agora, muda de pé.',braço:'Agora, muda de braço.'}
 
-const tracks=['01-Segunda','02-Terca','03-Quarta','04-Quinta','05-Sexta','06-Sabado','07-Domingo','Quarta-Handpan','Domingo-Julia']
+const playlists=['manha',''].map(prefix=>Array.from({length:7},(_,i)=>'musica/'+prefix+(i+1)+'.mp3'))
+let sessionSong=null
+function pickSong(group){
+ const list=playlists[group]
+ const bags=data.songBags??={}
+ const bag=bags[group]??={left:[],last:null}
+ if(!bag.left.length){
+  bag.left=list.slice()
+  for(let i=bag.left.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[bag.left[i],bag.left[j]]=[bag.left[j],bag.left[i]]
+  }
+  if(bag.left[0]===bag.last){
+   const j=1+Math.floor(Math.random()*(list.length-1))
+   ;[bag.left[0],bag.left[j]]=[bag.left[j],bag.left[0]]
+  }
+ }
+ return {bag,path:bag.left[0]}
+}
+function play(){
+ if(data.music===false)return
+ if(!sessionSong){
+  sessionSong=pickSong(mode?1:0)
+  audio.src=sessionSong.path
+ }
+ const song=sessionSong
+ audio.play().then(()=>{
+  if(!song.counted&&song.bag.left[0]===song.path){
+   song.counted=true
+   song.bag.last=song.bag.left.shift()
+   save()
+  }
+ }).catch(()=>{})
+}
+
 const say=['Eu já me espreguicei. E tu?','Hoje acordei com os bigodes no sítio.','A meio da semana já mereço outra sesta.','Cinco minutos? Demoro mais a lavar as patas.','Hoje até os bigodes dançam.','A minha agenda está cheia de sestas.','Vamos devagar. Ainda é domingo.']
 let page=0,stamp=today(),offset=0,which=0,selection=[],active=null
 const bar=()=>'<div class="bar">'+btn('back','Voltar','show(0)')+'<div class="brand"></div><span style="width:47px"></span></div>'
-function show(p){page=p;stamp=today();main.className='';let s=p==0?home():bar()+'<section class="pad">'+(historyView())+'</section>';main.innerHTML=(volatile?'<div class="notice">Neste navegador, o progresso só dura até fechares esta página.</div>':'')+s+'<nav>'+[0,2].map(i=>'<button class="'+(p==i?'red':'')+'" onclick="offset=0;show('+i+')">'+icon(['sun','book','calendar'][i])+(i?'Os meus miminhos':'Hoje')+'</button>').join('')+'</nav>';window.scrollTo(0,0)}
-function home(){let n=today(),p=plan(n),night=due(1,n),a=streak(0).cur,b=streak(1).cur;return '<div class="cover" role="img" aria-label="Clara, Júlia"></div><section class="pad"><h1>'+(done(0,n)?'Miminho feito!':'Bom dia!')+'</h1><p>'+(done(0,n)?'A Júlia aprova. Agora, uma sesta?':'Um miminho por dia.')+'</p><button class="primary" onclick="start(0)">'+icon(done(0,n)?'check':'play')+(done(0,n)?' Repetir treino':' Começar · 5 min')+'</button><button class="nightcard" onclick="'+(night?'start(1)':'settings()')+'"><span><strong class="serif">'+(done(1,n)?'Noite concluída':night?'Começar acupressão':'Acupressão à noite')+'</strong><small>'+(night?'Hoje · 10 minutos':p.length?p.map(i=>days[i]).join(' · '):'Escolher noites')+'</small></span><i class="sleep"></i></button><button class="stats" onclick="show(2)"><span>'+icon('sun')+' <b>'+a+'</b> '+(a==1?'dia':'dias')+'</span><span>'+icon('moon')+' <b>'+b+'</b> '+(b==1?'noite':'noites')+'</span>'+icon('next')+'</button><button class="link" onclick="settings()">Escolher noites</button></section>'}
+function show(p){page=p;stamp=today();main.className='';let s=p==0?home():bar()+'<section class="pad">'+(historyView())+'</section>';main.innerHTML=(volatile?'<div class="notice">Neste navegador, o progresso só dura até fechares esta página.</div>':'')+s+'<nav>'+[0,2].map(i=>'<button class="'+(p==i?'red':'')+'" onclick="offset=0;show('+i+')">'+icon(['sun','book','calendar'][i])+(i?'Os meus miminhos':'Hoje')+'</button>').join('')+'</nav>';window.refreshJuliaInstall();window.scrollTo(0,0)}
+function home(){let n=today(),p=plan(n),night=due(1,n),a=streak(0).cur,b=streak(1).cur;return '<div class="cover" role="img" aria-label="Clara, Júlia"></div><section class="pad"><h1>'+(done(0,n)?'Miminho feito!':'Bom dia!')+'</h1><p>'+(done(0,n)?'A Júlia aprova. Agora, uma sesta?':'Um miminho por dia.')+'</p><button class="primary" onclick="start(0)">'+icon(done(0,n)?'check':'play')+(done(0,n)?' Repetir treino':' Começar · 5 min')+'</button><button class="nightcard" onclick="'+(night?'start(1)':'settings()')+'"><span><strong class="serif">'+(done(1,n)?'Noite concluída':night?'Começar acupressão':'Acupressão à noite')+'</strong><small>'+(night?'Noite '+(nightIndex(n)+1)+' · 10 min<br>'+themes[nightIndex(n)]:p.length?p.map(i=>days[i]).join(' · '):'Escolher noites')+'</small></span><i class="sleep"></i></button><button class="stats" onclick="show(2)"><span>'+icon('sun')+' <b>'+a+'</b> '+(a==1?'dia':'dias')+'</span><span>'+icon('moon')+' <b>'+b+'</b> '+(b==1?'noite':'noites')+'</span>'+icon('next')+'</button><button class="link" onclick="settings()">Escolher noites</button><button id="install" hidden>Instalar a Júlia</button><small id="installStatus" role="status" hidden></small></section>'}
 function settings(){selection=plan(today()).slice();renderDays();modal.showModal()}
 function renderDays(){
  modal.innerHTML='<h2>As minhas noites</h2><p>Toca em cada noite para a marcar ou desmarcar.</p><div class="week">'+days.map((d,i)=>'<button aria-label="'+full[i]+'" aria-pressed="'+selection.includes(i)+'" onclick="toggleDay('+i+')">'+icon(selection.includes(i)?'check':'moon')+d+'</button>').join('')+'</div><button class="link" onclick="selection=selection.length===7?[]:[0,1,2,3,4,5,6];renderDays()">'+(selection.length===7?'Desmarcar todas':'Marcar todas')+'</button><button class="primary" onclick="setplan(selection);modal.close();show(page)">Guardar noites</button><button onclick="modal.close()">Cancelar</button>'
@@ -136,15 +345,25 @@ function toggleDay(i){
 function historyView(){let n=today(),now=dt(n),m=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+offset,1)),a=m.getTime()/86400000,title=m.toLocaleDateString('pt-PT',{month:'long',year:'numeric',timeZone:'UTC'});let grid=days.map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(dow(a))
 for(let i=a;dt(i).getUTCMonth()==m.getUTCMonth();i++){grid+='<div class="'+(n==i?'today':'')+'">'+dt(i).getUTCDate()+'<small>'+(done(0,i)?'<b class="red">☀</b>':'')+(done(1,i)?'🌙':due(1,i)?'☾':'')+'</small></div>'}
 return '<h1>Os meus miminhos</h1><p>Sequências atuais</p><div class="record">'+[0,1].map(t=>{let s=streak(t);return '<div>'+icon(t?'moon':'sun')+' '+(t?'Noites':'Dias')+'<b>'+s.cur+'</b>Recorde · '+s.best+'</div>'}).join('')+'</div><div class="panel"><div class="bar">'+btn('back','Mês anterior','offset--;show(2)')+'<strong>'+title+'</strong>'+btn('next','Mês seguinte','offset++;show(2)')+'</div><div class="grid">'+grid+'</div><small>☀ Treino feito　🌙 Noite feita　☾ Prevista</small></div><p><small>Conta um treino completo por dia. À noite, só contam as datas marcadas. Uma falta reinicia apenas essa sequência. Tens até ao fim do dia para a manter.</small></p><button class="primary" onclick="settings()">Escolher noites</button><div class="julia"></div><p class="tip">«'+say[dow(n)]+'»</p><small>Progresso guardado neste dispositivo.</small>'}
-let lock,paused=false,elapsed=0,last=0,mode=0,pos=0,step=0,track=0,day=0
+let lock,paused=false,elapsed=0,last=0,mode=0,pos=0,step=0,day=0
 function nightIndex(n){
- const p=plan(n),idx=p.indexOf(dow(n))
- // Continue the alternation across Sundays for odd-sized weekly plans.
- const since=data.plans.filter(v=>v.date<=n).at(-1)?.date??n
- const weeks=Math.floor(((n-dow(n))-(since-dow(since)))/7)
- return (idx+weeks*p.length)%2
+ // Count scheduled evenings once, even across changes of plan.
+ let count=0
+ data.plans.forEach((p,k)=>{
+  const a=Math.max(data.start,p.date),b=Math.min(n,data.plans[k+1]?.date??n)
+  if(b<=a)return
+  count+=Math.floor((b-a)/7)*p.days.length
+  for(let i=a;i<a+(b-a)%7;i++)if(p.days.includes(dow(i)))count++
+ })
+ return count%nights.length
 }
-function start(t){day=today();if(!due(t,day))return settings();mode=t;let w=dow(day);track=t?7+nightIndex(day):w;active=t?nights[track-7]:morning(day);step=t?60:30;pos=elapsed=0;paused=false;audio.src='audio/'+tracks[track]+'.mp3';audio.volume=.28;draw();play();wake()}
+let sessionIndex=0
+function start(t){
+ day=today();if(!due(t,day))return settings()
+ mode=t;sessionIndex=t?nightIndex(day):0;sessionSong=null
+ active=t?nights[sessionIndex]:morning(day)
+ pos=elapsed=0;paused=false;audio.volume=.28;draw();play();wake()
+}
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
 function motion(i,t){
  const is=(...a)=>a.includes(i),pi=Math.PI,cos=Math.cos,sin=Math.sin,cl=x=>Math.min(1,Math.max(0,x)),ease=x=>(1-cos(pi*cl(x)))/2
@@ -292,7 +511,7 @@ function motion(i,t){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="-210 0 420 420" stroke-linecap="round" stroke-linejoin="round">'+defs+'<rect x="-210" width="420" height="420" fill="'+(i>92?'#101f36':'#fff0d4')+'"/>'+E(0,222,190,190,i>92?'#23375a':'#ffddac')+back+body+g('rotate('+tilt+' 0 306) translate(0 '+(-lift*11+(is(93,97)?4*sin(t*pi/4):0))+')',head)+hands+hint+'</svg>'
 }
 
-function play(){if(data.music!==false)audio.play().catch(()=>{})}
+
 function musicIcon(){
  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>'+(data.music===false?'<path d="M3 2L22 22" stroke-width="3"/>':'')+'</svg>'
 }
@@ -321,7 +540,7 @@ function stopVoice(){
 function silence(){stopVoice();audio.pause()}
 function speak(){
  if(paused||!active)return
- const spoken=cue().replace(/\banelares\b/gi,'aneláres')
+ const spoken=cue().replace(/\banelares\b/gi,'ane láres').replace(/\bsobrancelha(s?)\b/gi,'sobran cêlha$1')
  stopVoice()
  const token=speechId,synth=window.speechSynthesis
  const replay=main.querySelector('.repeatVoice')
@@ -446,14 +665,19 @@ const approvedGoals={
  "day91": "Estimula a circulação sanguínea e o relaxamento da gálea aponeurótica (couro cabeludo) e dos músculos occipitofrontal, temporais e auriculares, aliviando a tensão craniana e promovendo um efeito lifting global no rosto.",
  "day92": "Estimula a drenagem linfática superficial e acalma os recetores sensoriais da pele do rosto, promovendo o relaxamento muscular global e a redução do inchaço.",
  "night1": "Estimula pontos das mãos, pulsos, testa e contorno ocular para aliviar a fadiga mental e visual acumulada ao longo do dia.",
- "night2": "Estimula pontos das palmas, pulsos, peito, mandíbula e couro cabeludo para abrandar a respiração, libertar a tensão do maxilar e preparar o corpo para o sono."
+ "night2": "Estimula pontos das palmas, pulsos, peito, mandíbula e couro cabeludo para abrandar a respiração, libertar a tensão do maxilar e preparar o corpo para o sono.",
+ "night3": "Microcirculação e drenagem facial · Toques suaves para relaxar o rosto e procurar um aspeto mais descansado ao acordar.",
+ "night4": "Fome emocional e saciedade · Fazer uma pausa, reconhecer os sinais de fome e reduzir a tensão antes de dormir.",
+ "night5": "Digestão tranquila · Descontrair o abdómen e procurar aliviar a sensação de enfartamento e inchaço.",
+ "night6": "Menopausa · Procurar conforto e uma sensação de frescura nos momentos de calor, suores e agitação noturna.",
+ "night7": "Menopausa · Descomprimir no fim do dia, acalmar a irritabilidade e preparar uma noite de descanso."
 }
 
 const sheets=[[1,2,3,4,5,6],[7,8,9,10,11,12],[13,14,15,16,22,23],[24,25,26,27,28,29],[30,31,32,33,34,37],[38,39,40,41,42,43],[44,45,47,48,52,54],[55,56,60,61,62,65],[66,67,68,69,70,71],[73,74,75,77,78,80],[81,82,83,85,86,87],[88,90]]
 const slots={}
 sheets.forEach((list,s)=>list.forEach((id,k)=>slots[id]=[s,2*k,s===11?2:4,3]))
-for(const [id,index] of Object.entries({46:0,51:1,57:7,58:3,63:5,64:6,79:7,89:7}))slots[id]=[12,index,3,3]
-Object.assign(slots,{10:[13,0,2,1],81:[10,0,1,10],83:[10,2,1,10],85:[10,4,1,10],86:[10,6,1,10],87:[10,8,1,10],88:[11,0,2,2],90:[11,2,2,2],82:[82,0,2,1],59:[59,0,5,1],91:[91,0,2,3],92:[92,0,2,2]})
+for(const [id,index] of Object.entries({46:0,51:1,57:7,58:3,63:5,64:6,89:7}))slots[id]=[12,index,3,3]
+Object.assign(slots,{79:[79,0,2,2],10:[13,0,2,1],81:[10,0,1,10],83:[10,2,1,10],85:[10,4,1,10],86:[10,6,1,10],87:[10,8,1,10],88:[11,0,2,2],90:[11,2,2,2],82:[82,0,2,1],59:[59,0,5,1],91:[91,0,2,3],92:[92,0,2,2]})
 const rhythm={1:[.65,.65],2:[1.5,1.5],4:[1.5,.5],5:[3,2],6:[2,3],7:[2,2],9:[5,5],11:[5,5],15:[2.5,2.5],22:[2,3],23:[2,2],24:[5,10],25:[5,5],29:[1.5,1.5],30:[2.5,2.5],32:[2,4],33:[3,2],34:[5,5],37:[1,1],39:[1.5,1.5],43:[1.5,1.5],45:[5,10],47:[2.5,2.5],52:[1.5,1.5],55:[2,4],56:[5,5],60:[1.5,1.5],62:[5,5],65:[2,4],66:[1.5,1.5],67:[2.5,2.5],68:[.75,.75],78:[2,4],81:[2,4],86:[2,4],88:[2,4],90:[2,4]}
 function pose(id,t){
  t=Math.min(29.999,Math.max(0,t))
@@ -468,7 +692,20 @@ function pose(id,t){
  f+=Number(second)}
  return [s,f,w,h,mirror]
 }
+function machine(el,t){
+ if(el.frameKey!=='79'){
+  el.frameKey='79'
+  el.innerHTML='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="wash"><rect x="1" y="1" width="98" height="98" rx="6"/></clipPath></defs><g clip-path="url(#wash)"><image href="anim/79.webp" width="200" height="200"/><g class="guide79"><circle r="2" fill="#006962" stroke="#fff9dc" stroke-width=".58"/><circle r=".87" fill="#ffdb67"/></g></g></svg>'
+ }
+ const a=(t<=15?t:30-t)*2*Math.PI/5
+ const frame=[2,1,0,3][Math.round(a*2/Math.PI)%4]
+ const img=el.querySelector('image')
+ img.setAttribute('x',-100*(frame%2))
+ img.setAttribute('y',frame>=2?-100:0)
+ el.querySelector('.guide79').setAttribute('transform','translate('+(50.5+13*Math.sin(a))+' '+(58.5-6*Math.cos(a))+')')
+}
 function illustrate(id,t){
+ if(id===79)return machine(main.querySelector('#demo'),t)
  const el=main.querySelector('#demo'),[s,f,w,h,mirror]=pose(id,t),key=[s,f,mirror].join('/')
  if(el.frameKey===key)return
  el.frameKey=key
@@ -481,10 +718,10 @@ function draw(announce=true){
 
  step=durationAt(pos);const item=active[pos][3];let fixed=mode||!!marks[item.id];
  let title=mode?active[pos][0]:({10:'Olhar de lado',13:'As pinças',39:'Toques nas maçãs'})[active[pos][3]?.id]||active[pos][0].split(' — ')[0]
- phase=mode?(elapsed>=step/2?5:0):Math.floor(elapsed/10)
+ phase=mode?(elapsed>=step/2?5:0):Math.floor(elapsed/(item.id===79?15:10))
  main.className='player session'+(mode?' dark':'')
- const goal=approvedGoals[mode?'night'+(track-6):'day'+item.id]
- main.innerHTML='<div class="bar">'+btn('back','Sair do treino','askExit()')+'<div class="brand"></div><button class="music" onclick="toggleMusic()"></button></div><div class="track"><i></i></div><div class="heading"><h1>'+title+'</h1>'+(goal?'<small>'+(mode?'<b>Objetivo da sessão · </b>':'')+goal+'</small>':'')+'<button class="repeatVoice" hidden onclick="speak()">Ouvir instrução</button></div><div id="demo" aria-label="Demonstração de '+title+'" role="img"></div><div class="time"><b></b></div><div class="controls">'+btn('back','Anterior','move(-1)')+btn(paused?'play':'pause',paused?'Continuar':'Pausa','togglePause()','round')+btn('next','Seguinte','move(1)')+'</div>'
+ const goal=mode?item.objetivo:approvedGoals['day'+item.id]
+ main.innerHTML='<div class="bar">'+btn('back','Sair do treino','askExit()')+'<div class="brand"></div><button class="music" onclick="toggleMusic()"></button></div><div class="track"><i></i></div><div class="heading"><h1>'+title+'</h1>'+(goal?'<small>'+goal+'</small>':'')+(mode&&item.warning?'<small class="caution">'+item.warning+'</small>':'')+'<button class="repeatVoice" hidden onclick="speak()">Ouvir instrução</button></div><div id="demo" aria-label="Demonstração de '+title+'" role="img"></div><div class="time"><b></b></div><div class="controls">'+btn('back','Anterior','move(-1)')+btn(paused?'play':'pause',paused?'Continuar':'Pausa','togglePause()','round')+btn('next','Seguinte','move(1)')+'</div>'
  updateMusic()
  main.querySelector('.controls button').disabled=pos==0
  main.querySelector('.controls button:last-child').disabled=pos==active.length-1
@@ -492,7 +729,8 @@ function draw(announce=true){
 }
 function paint(){
  if(mode&&active[pos][3].swap&&elapsed>=step/2&&phase<Math.floor(step/20)){phase=5;main.querySelector('#demo').innerHTML=fixedPic(active[pos][3],true);speak()}
- if(!mode&&active[pos][3]?.etapas&&phase!==Math.floor(elapsed/10)){phase=Math.floor(elapsed/10);speak()}
+ if(!mode&&active[pos][3].id===79&&phase===0&&elapsed>=15){phase=1;speak()}
+ else if(!mode&&active[pos][3]?.etapas&&phase!==Math.floor(elapsed/10)){phase=Math.floor(elapsed/10);speak()}
  let s=Math.max(0,Math.ceil(step-elapsed)),q=elapsed/step
  main.querySelector('.time b').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
  main.querySelector('.track i').style.width=100*(active.slice(0,pos).reduce((a,_,k)=>a+durationAt(k),0)+elapsed)/(mode?600:300)+'%'
