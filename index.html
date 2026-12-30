@@ -7,7 +7,7 @@ button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;min
 
 main.player.session{height:100vh;height:100dvh;min-height:0;display:grid;grid-template-rows:auto 6px auto minmax(0,1fr) auto auto;gap:clamp(4px,1.35vh,14px);padding:calc(6px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom))}
 .session .bar{padding:0 3%}.session .brand{width:min(50%,28vh)}.session .track{margin:0 6%;height:6px}
-.music svg{width:28px;height:28px}.heading small{display:block;font-size:clamp(14px,2.1vh,18px);margin:5px 4% 0;line-height:1.2}.repeatVoice{font-size:15px;text-decoration:underline}
+.music svg{width:28px;height:28px}.heading small{display:block;font-size:clamp(14px,1.9vh,17px);margin:6px 4% 0;line-height:1.28;text-wrap:pretty;overflow-wrap:anywhere}.repeatVoice{font-size:15px;text-decoration:underline}
 main.session.player h1{font-size:clamp(21px,min(7.5vw,4.2vh),35px);line-height:1.04;margin:2px 4% 0;text-wrap:balance}
 #demo{height:100%;min-height:0}#demo svg{display:block;width:100%;height:100%;stroke:none;fill:initial;overflow:hidden}
 .session .time{font:700 clamp(30px,5.3vh,44px)/1.1 Georgia;font-variant-numeric:tabular-nums}.session .controls{margin:0 7%}.session .controls button{width:62px;height:62px}
@@ -16,6 +16,15 @@ main.session.player h1{font-size:clamp(21px,min(7.5vw,4.2vh),35px);line-height:1
 .cover{background: url(anim/home.webp) center 12%/cover no-repeat}
 .bar .brand{width:min(36%,21vh);aspect-ratio:3;background:url(images/cat.webp) 52% top/190% auto no-repeat;mix-blend-mode:multiply}
 .dark .bar .brand{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
+@media(max-height:540px) and (orientation:landscape){
+ .session .heading small{font-size:14px;max-height:30dvh;overflow:auto}
+ .session .controls button{height:46px;width:46px}
+ .session .time{font-size:25px}
+}
+@media(max-height:650px) and (orientation:portrait){
+ main.player.session{gap:4px}
+ .session .controls button{height:50px;width:50px}
+}
 </style><main></main><dialog></dialog><audio loop preload="none"></audio>
 <script>
 const main=document.querySelector('main'),modal=document.querySelector('dialog'),audio=document.querySelector('audio');
@@ -343,7 +352,102 @@ function speak(){
  }
  attempt(false)
 }
-const approvedGoals={}
+const approvedGoals={
+ "day1": "Estimular a circulação sanguínea e promover a drenagem linfática, ajudando a reduzir o inchaço e a aliviar o cansaço ocular.",
+ "day2": "Estimular a drenagem linfática, ajudando a aliviar a congestão nasal e a reduzir o inchaço facial.",
+ "day3": "Ativar a porção inferior do músculo orbicular dos olhos e melhorar o controlo muscular das pálpebras inferiores.",
+ "day4": "estimula principalmente os músculos da pálpebra inferior, das maçãs do rosto e do contorno ocular, ajudando a tonificar a zona das olheiras e a suavizar os sulcos nasogenianos (o \"bigode chinês\")",
+ "day5": "estimula diretamente o músculo orbicular dos olhos (em toda a sua extensão, incluindo a pálpebra superior) e o músculo elevador da pálpebra superior, ao mesmo tempo que reeduca o rosto para não usar a testa.",
+ "day6": "fortalecimento e elevação do terço médio do rosto, estimulando principalmente os músculos zigomáticos",
+ "day7": "estimula o controlo neuromuscular fino e a simetria facial",
+ "day8": "estimula diretamente os músculos extraoculares e alivia a fadiga visual, ao mesmo tempo que desliga a tensão automática entre os olhos e o pescoço",
+ "day9": "estimula o fortalecimento profundo da porção palpebral do músculo orbicular dos olhos proporcionando um lifting natural dos olhos.",
+ "day10": "estimula os músculos extraoculares horizontais e melhora a flexibilidade ocular",
+ "day11": "estimula diretamente o músculo orbicular dos olhos e os músculos das sobrancelhas para combater a flacidez das pálpebras superiores.",
+ "day12": "Estimula os músculos corrugadores do supercílio e o prócero, com resistência isométrica para suavizar as linhas verticais entre as sobrancelhas",
+ "day13": "Estimula a circulação sanguínea e a drenagem linfática na zona do arco supraciliar, relaxando a tensão acumulada nos músculos corrugadores e frontal para suavizar as linhas de expressão.",
+ "day14": "Estimula diretamente o músculo elevador da pálpebra superior enquanto bloqueia o músculo frontal, fortalecendo a abertura do olhar sem criar rugas horizontais.",
+ "day15": "Estimula a drenagem linfática e relaxa os músculos temporais e a porção lateral do orbicular dos olhos, ajudando a reduzir o inchaço ocular e a aliviar a tensão nas têmporas.",
+ "day16": "Estimula a drenagem linfática e a microcirculação à volta de toda a órbita ocular, relaxando o músculo orbicular dos olhos para reduzir o inchaço, papos e olheiras.",
+ "day17": "Estimula o ponto de acupressão facial e a circulação local, aliviando a tensão nos músculos corrugadores e no nervo supraorbital para reduzir a fadiga ocular e as dores de cabeça tensionais.",
+ "day18": "Estimula o ponto de acupressão Yuyao e o nervo supraorbital, aliviando a tensão acumulada no centro das sobrancelhas, a fadiga ocular e o peso nas pálpebras superiores.",
+ "day19": "Estimula o ponto de acupressão Triplo Aquecedor 23 (Sizhukong) e a porção lateral do músculo orbicular dos olhos, aliviando a fadiga ocular, a tensão nas têmporas e prevenindo \"pés de galinha\".",
+ "day20": "Estimula o ponto de acupressão extra-meridiano Taiyang (EX-HN5) e relaxa o músculo temporal, aliviando dores de cabeça laterais (enxaquecas tensionais), fadiga ocular e tensão acumulada na mandíbula.",
+ "day21": "Estimula o ponto de acupressão e a microcirculação infraorbital, ajudando a drenar papos, suavizar olheiras e aliviar o cansaço na zona inferior dos olhos.",
+ "day22": "Estimula diretamente os músculos zigomáticos tonificando e elevando as maçãs do rosto para suavizar e reduzir o bigode chinês.",
+ "day23": "Estimula o músculo bucinador e o orbicular da boca, alongando internamente a parede das bochechas para dar firmeza ao terço médio do rosto e suavizar vincos à volta dos lábios.",
+ "day24": "Estimula diretamente os músculos zigomáticos tonificando as maçãs do rosto e suavizando o bigode chinês.",
+ "day25": "Estimula os músculos bucinadores e o orbicular da boca contra resistência, fortalecendo o contorno dos lábios e dando firmeza às bochechas.",
+ "day26": "Estimula os músculos bucinadores, o orbicular da boca e os zigomáticos, tonificando profundamente a zona inferior das bochechas e definindo o contorno facial.",
+ "day27": "Estimula unilateralmente os músculos zigomáticos e o levantador do ângulo da boca, melhorando o controlo neuromuscular e a simetria das maçãs do rosto.",
+ "day28": "Estimula alternadamente o músculo orbicular da boca e os zigomáticos, tonificando os lábios e as maçãs do rosto através do alongamento e contração dinâmicos.",
+ "day29": "Estimula o relaxamento profundo do músculo bucinador e do masséter, aliviando a tensão acumulada nas bochechas e na mandíbula.",
+ "day30": "Estimula a drenagem linfática e a microcirculação do terço médio do rosto, desinchando as bochechas e suavizando o bigode chinês.",
+ "day31": "Estimula os músculos da língua e o bucinador contra resistência, tonificando internamente as bochechas e suavizando o bigode chinês.",
+ "day32": "Estimula os músculos zigomáticos e o levantador do ângulo da boca contra resistência isométrica, elevando os cantos dos lábios e combatendo a flacidez.",
+ "day33": "Estimula o levantador do lábio superior e o músculo nasal, tonificando o terço médio do rosto e dando volume ao lábio superior.",
+ "day34": "Estimula a microcirculação e a oxigenação dos tecidos enquanto tonifica o músculo bucinador e o orbicular da boca.",
+ "day35": "Estimula o ponto de acupressão Intestino Delgado 18 (Quanliao), aliviando a tensão no masséter e nos zigomáticos para desinchar e suavizar o contorno facial.",
+ "day36": "Estimula o ponto de acupressão Estômago 3 (Juliao), relaxando a musculatura profunda das bochechas para suavizar o sulco nasogeniano.",
+ "day37": "Estimula a microcirculação sanguínea e o metabolismo celular das bochechas, promovendo firmeza, luminosidade e elasticidade da pele.",
+ "day38": "Estimula de forma coordenada o orbicular da boca, os zigomáticos e o risório, tonificando os lábios, as bochechas e o contorno da mandíbula.",
+ "day39": "Estimula a drenagem linfática e o efeito lifting sob as maçãs do rosto, combatendo a flacidez e ativando a circulação local.",
+ "day40": "Estimula o músculo orbicular da boca e o controlo neuromuscular lateral dos lábios, tonificando o contorno labial e prevenindo o \"código de barras\".",
+ "day41": "Estimula a coordenação dos músculos supra-hióideos e da articulação temporomandibular (ATM), promovendo uma abertura alinhada da mandíbula sem estalidos.",
+ "day42": "Estimula os músculos mentoniano e levantador do ângulo da boca contra resistência isométrica, firmando o queixo e combatendo a queda dos cantos dos lábios.",
+ "day43": "Estimula o relaxamento profundo do músculo masséter, aliviando a tensão mandibular, o bruxismo e suavizando o contorno inferior do rosto.",
+ "day44": "Estimula os músculos pterigóideos e a mobilidade da articulação temporomandibular (ATM), libertando a rigidez lateral da mandíbula.",
+ "day45": "Estimula os músculos levantadores do ângulo da boca e o orbicular dos lábios, combatendo a flacidez nas comissuras labiais e as \"linhas de marioneta\".",
+ "day46": "Estimula os músculos supra-hióideos e o digástrico contra resistência isométrica, tonificando a zona submentoniana para reduzir o duplo queixo.",
+ "day47": "Estimula a drenagem linfática e a microcirculação ao longo do contorno mandibular, definindo o oval do rosto e desinchando a linha do maxilar.",
+ "day48": "Estimula a circulação sanguínea e o tecido conjuntivo ao longo da mandíbula, promovendo firmeza e definição no contorno inferior do rosto.",
+ "day49": "Estimula o ponto de acupressão Estômago 4 (Dicang), relaxando a tensão acumulada nos cantos da boca para suavizar as \"linhas de marioneta\".",
+ "day50": "Estimula o ponto de acupressão Estômago 6 (Jiache), descontraindo profundamente o músculo masséter para aliviar o bruxismo e a tensão maxilar.",
+ "day51": "Estimula isométrica e lateralmente os músculos pterigóideos e masséteres, fortalecendo a estabilidade e a simetria da mandíbula.",
+ "day52": "Estimula de forma dinâmica o orbicular da boca, o risório e o bucinador, tonificando os lábios e definindo o contorno das bochechas e maxilar.",
+ "day53": "Estimula o ponto de acupressão Vaso Conceção 24 (Chengjiang), relaxando a tensão no músculo mentoniano para suavizar o vinco sob o lábio inferior.",
+ "day54": "Estimula alternadamente os músculos mentoniano, orbicular da boca e depressor do septo, tonificando os lábios e suavizando o contorno perioral.",
+ "day55": "Estimula o músculo platisma, os supra-hióideos e o orbicular da boca, alongando e firmando a parte anterior do pescoço para combater o duplo queixo.",
+ "day56": "Estimula os flexores profundos do pescoço e alonga os suboccipitais, corrigindo a postura cervical e firmando a papada.",
+ "day57": "Estimula o músculo milo-hióideo e os restantes supra-hióideos, tonificando profundamente o pavimento da boca para definir o ângulo entre o queixo e o pescoço.",
+ "day58": "Estimula isométrica e lateralmente o músculo esternocleidomastoideu e os escalenos, fortalecendo e definindo as laterais do pescoço.",
+ "day59": "Estimula o alongamento do músculo trapézio superior e dos escalenos, aliviando a rigidez cervical e a tensão acumulada nos ombros.",
+ "day60": "Estimula a drenagem linfática superficial dos gânglios cervicais, facilitando a eliminação de líquidos retidos no rosto e desinchando o contorno facial.",
+ "day61": "Estimula a mobilidade articular cervical e os músculos rotadores do pescoço (como o esternocleidomastoideu), libertando a rigidez e melhorando a elasticidade.",
+ "day62": "Estimula de forma combinada o músculo platisma, o esternocleidomastoideu e o orbicular da boca, tonificando o contorno lateral do pescoço e o duplo queixo.",
+ "day63": "Estimula isométricamente os músculos flexores anteriores do pescoço, fortalecendo a musculatura cervical profunda e dando suporte à zona sob o queixo.",
+ "day64": "Estimula isométricamente os músculos extensores posteriores do pescoço (esplénio e trapézio), melhorando o suporte postural da cabeça e prevenindo a flacidez cervical.",
+ "day65": "Estimula intensamente os músculos da língua e os supra-hióideos, tonificando a musculatura profunda sob o queixo para combater a papada.",
+ "day66": "Estimula os gânglios linfáticos supraclaviculares, desbloqueando a principal via de drenagem do rosto e pescoço para reduzir o inchaço geral.",
+ "day67": "Estimula o relaxamento das fibras do músculo frontal e a drenagem linfática da testa, alisando os vincos horizontais de expressão.",
+ "day68": "Estimula a microcirculação e relaxa os músculos prócero e corrugadores, desfazendo a tensão acumulada no entrecenho.",
+ "day69": "Estimula unilateralmente os feixes laterais do músculo frontal, melhorando o controlo neuromuscular e a simetria das sobrancelhas.",
+ "day70": "Estimula a circulação sanguínea e alivia a tensão profunda no músculo frontal e na aponeurose epicraniana, suavizando as linhas horizontais da testa.",
+ "day71": "Estimula o isolamento entre o músculo frontal e o orbicular dos olhos, fortalecendo a elevação das sobrancelhas sem tensionar as pálpebras.",
+ "day72": "Estimula o ponto de acupressão extra-meridiano Yintang (EX-HN3) e o músculo prócero, aliviando a tensão no entrecenho, a fadiga mental e as dores de cabeça.",
+ "day73": "Estimula a mobilidade da gálea aponeurótica (couro cabeludo) e o ventre frontal do músculo occipitofrontal, promovendo um efeito lifting natural no terço superior do rosto.",
+ "day74": "Estimula seletivamente as fibras mediais do músculo frontal, aumentando a consciência motora e o controlo da zona interna das sobrancelhas.",
+ "day75": "Estimula seletivamente as fibras laterais do músculo frontal contra resistência, ajudando a elevar a cauda da sobrancelha e a abrir a expressão do olhar.",
+ "day76": "Estimula o ponto de acupressão Vesícula Biliar 14 (Yangbai) e relaxa o músculo frontal, aliviando a tensão na testa e a fadiga ocular.",
+ "day77": "Estimula o controlo suave e completo da porção palpebral do músculo orbicular dos olhos, lubrificando o globo ocular e relaxando a musculatura das pálpebras.",
+ "day78": "Estimula o alongamento passivo dos músculos corrugadores do supercílio e do prócero, suavizando os vincos verticais entre as sobrancelhas.",
+ "day79": "Estimula os músculos intrínsecos da língua e alonga internamente o orbicular da boca, suavizando as rugas periorais e o sulco nasogeniano.",
+ "day80": "Estimula o músculo orbicular da boca e o mentoniano, distendendo internamente os vincos verticais à volta dos lábios.",
+ "day81": "Estimula seletivamente a porção superior do orbicular da boca e o levantador do lábio superior, tonificando e definindo o arco do cupido.",
+ "day82": "Estimula a microcirculação sanguínea do músculo orbicular da boca, promovendo volume natural, hidratação e suavidade aos lábios.",
+ "day83": "Estimula o controlo isométrico do músculo orbicular da boca e dos bucinadores, firmando o contorno labial sem vincar a pele.",
+ "day84": "Estimula o ponto de acupressão Intestino Grosso 20 (Yingxiang) e o músculo levantador do lábio superior e da asa do nariz, aliviando a tensão nasal e suavizando o topo do bigode chinês.",
+ "day85": "Estimula a circulação local e relaxa os músculos zigomáticos e levantador do lábio superior, atenuando a profundidade dos sulcos nasolabiais.",
+ "day86": "Estimula seletivamente o músculo mentoniano e a porção inferior do orbicular da boca, tonificando o lábio inferior e o contorno do queixo.",
+ "day87": "Estimula o relaxamento profundo do músculo orbicular da boca e dos bucinadores através da vibração, libertando a tensão labial e facial.",
+ "day88": "Estimula a força isométrica pura do músculo orbicular da boca sem compensação do masséter, tonificando e firmando os lábios.",
+ "day89": "Estimula os músculos da língua e massaja internamente os tecidos do sulco nasolabial, preenchendo e suavizando o bigode chinês de dentro para fora.",
+ "day90": "Estimula o músculo orbicular da boca contra resistência isométrica, fortalecendo e dando volume natural ao contorno dos lábios.",
+ "day91": "Estimula a circulação sanguínea e o relaxamento da gálea aponeurótica (couro cabeludo) e dos músculos occipitofrontal, temporais e auriculares, aliviando a tensão craniana e promovendo um efeito lifting global no rosto.",
+ "day92": "Estimula a drenagem linfática superficial e acalma os recetores sensoriais da pele do rosto, promovendo o relaxamento muscular global e a redução do inchaço.",
+ "night1": "Estimula pontos das mãos, pulsos, testa e contorno ocular para aliviar a fadiga mental e visual acumulada ao longo do dia.",
+ "night2": "Estimula pontos das palmas, pulsos, peito, mandíbula e couro cabeludo para abrandar a respiração, libertar a tensão do maxilar e preparar o corpo para o sono."
+}
 
 const sheets=[[1,2,3,4,5,6],[7,8,9,10,11,12],[13,14,15,16,22,23],[24,25,26,27,28,29],[30,31,32,33,34,37],[38,39,40,41,42,43],[44,45,47,48,52,54],[55,56,60,61,62,65],[66,67,68,69,70,71],[73,74,75,77,78,80],[81,82,83,85,86,87],[88,90]]
 const slots={}
@@ -379,8 +483,8 @@ function draw(announce=true){
  let title=mode?active[pos][0]:({10:'Olhar de lado',13:'As pinças',39:'Toques nas maçãs'})[active[pos][3]?.id]||active[pos][0].split(' — ')[0]
  phase=mode?(elapsed>=step/2?5:0):Math.floor(elapsed/10)
  main.className='player session'+(mode?' dark':'')
- const goal=approvedGoals[(mode?'night':'day')+item.id]
- main.innerHTML='<div class="bar">'+btn('back','Sair do treino','askExit()')+'<div class="brand"></div><button class="music" onclick="toggleMusic()"></button></div><div class="track"><i></i></div><div class="heading"><h1>'+title+'</h1>'+(goal?'<small>'+goal+'</small>':'')+'<button class="repeatVoice" hidden onclick="speak()">Ouvir instrução</button></div><div id="demo" aria-label="Demonstração de '+title+'" role="img"></div><div class="time"><b></b></div><div class="controls">'+btn('back','Anterior','move(-1)')+btn(paused?'play':'pause',paused?'Continuar':'Pausa','togglePause()','round')+btn('next','Seguinte','move(1)')+'</div>'
+ const goal=approvedGoals[mode?'night'+(track-6):'day'+item.id]
+ main.innerHTML='<div class="bar">'+btn('back','Sair do treino','askExit()')+'<div class="brand"></div><button class="music" onclick="toggleMusic()"></button></div><div class="track"><i></i></div><div class="heading"><h1>'+title+'</h1>'+(goal?'<small>'+(mode?'<b>Objetivo da sessão · </b>':'')+goal+'</small>':'')+'<button class="repeatVoice" hidden onclick="speak()">Ouvir instrução</button></div><div id="demo" aria-label="Demonstração de '+title+'" role="img"></div><div class="time"><b></b></div><div class="controls">'+btn('back','Anterior','move(-1)')+btn(paused?'play':'pause',paused?'Continuar':'Pausa','togglePause()','round')+btn('next','Seguinte','move(1)')+'</div>'
  updateMusic()
  main.querySelector('.controls button').disabled=pos==0
  main.querySelector('.controls button:last-child').disabled=pos==active.length-1
