@@ -512,7 +512,7 @@ function stopVoice(){
 function silence(){stopVoice();audio.pause()}
 function speak(){
  if(paused||!active)return
- const spoken=cue().replace(/\banelares\b/gi,'aneláres')
+ const spoken=cue().replace(/\banelares\b/gi,'ane láres')
  stopVoice()
  const token=speechId,synth=window.speechSynthesis
  const replay=main.querySelector('.repeatVoice')
