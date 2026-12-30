@@ -789,7 +789,22 @@ function owl(el,t){
  <g transform="translate(0 -5.2)"><g clip-path="url(#irises)">${face}</g></g></g>`}
  </g></svg>`
 }
+function tongue(el,t){
+ // Mirror the cheek and arm together, keeping the nose ring and hair fixed.
+ const left=Math.floor(t/3)%2,key='tongue'+left
+ if(el.frameKey===key)return
+ el.frameKey=key
+ const face='<image href="anim/4.webp" x="-200" y="0" width="400" height="300"/>'
+ el.innerHTML=`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+ <defs><clipPath id="crop31"><rect x="1" y="1" width="98" height="98" rx="6"/></clipPath>
+ <linearGradient id="blend31" x1="0%" x2="0%" y1="0%" y2="100%">
+ <stop offset=".51" stop-color="black"/><stop offset=".57" stop-color="white"/></linearGradient>
+ <mask id="arm31" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="url(#blend31)"/></mask></defs>
+ <g clip-path="url(#crop31)">${face}
+ ${left?'<g mask="url(#arm31)"><g transform="translate(100 0) scale(-1 1)">'+face+'</g></g>':''}</g></svg>`
+}
 function illustrate(id,t){
+ if(id===31)return tongue(main.querySelector('#demo'),t)
  if(id===4)return owl(main.querySelector('#demo'),t)
  if(id===23)return balloon(main.querySelector('#demo'),t)
  if(id===79)return machine(main.querySelector('#demo'),t)
