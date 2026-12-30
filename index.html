@@ -803,7 +803,21 @@ function tongue(el,t){
  <g clip-path="url(#crop31)">${face}
  ${left?'<g mask="url(#arm31)"><g transform="translate(100 0) scale(-1 1)">'+face+'</g></g>':''}</g></svg>`
 }
+function tambourine(el,t){
+ const beat=Math.floor((t%6)*10/6),rest=beat>=8,side=beat%2
+ const key=rest?'rest34':'tap34'+side
+ if(el.frameKey===key)return
+ el.frameKey=key
+ const face='<image href="anim/4.webp" x="0" y="-200" width="400" height="300"/>'
+ const hand=raised=>`<g mask="url(#hand34)"><image href="anim/4.webp" x="${raised?-98:0}" y="${raised?-199.5:-200}" width="400" height="300"/></g>`
+ el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+ <defs><clipPath id="frame34"><rect x="1" y="1" width="98" height="98" rx="6"/></clipPath>
+ <filter id="soft34"><feGaussianBlur stdDeviation="1.25"/></filter><mask id="hand34" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path filter="url(#soft34)" fill="white" d="M56 51 Q70 45 100 52 L100 105 L62 105Z"/></mask></defs>
+ <g clip-path="url(#frame34)">${rest?'<image href="anim/0.webp" x="-200" y="-200" width="400" height="300"/>':
+ face+hand(side===1)+'<g transform="translate(100 0) scale(-1 1)">'+hand(side===0)+'</g>'}</g></svg>`
+}
 function illustrate(id,t){
+ if(id===34)return tambourine(main.querySelector('#demo'),t)
  if(id===31)return tongue(main.querySelector('#demo'),t)
  if(id===4)return owl(main.querySelector('#demo'),t)
  if(id===23)return balloon(main.querySelector('#demo'),t)
