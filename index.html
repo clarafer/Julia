@@ -753,7 +753,27 @@ function balloon(el,t){
  ${left?'<g mask="url(#side23)"><g transform="translate(101 0) scale(-1 1)">'+face+'</g></g>':''}
  <g transform="translate(${left?37:64} 56)"><circle r="2.1" fill="#006962" stroke="#fff9dc" stroke-width=".58"/><circle r=".94" fill="#ffd46a"/></g></g></svg>`
 }
+// Keep the gaze raised between blinks. Coordinates refer to the 362 px cell.
+function owl(el,t){
+ const closed=pose(4,t)[1]===7,key='owl'+closed
+ if(el.frameKey===key)return
+ el.frameKey=key
+ const face='<image href="anim/0.webp" width="1448" height="1086" x="'+(closed?-1086:-724)+'" y="-362"/>'
+ el.innerHTML=`<svg viewBox="0 0 362 362" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <clipPath id="owlFrame"><rect x="3.62" y="3.62" width="354.76" height="354.76" rx="22"/></clipPath>
+ <clipPath id="lids"><path d="M137 159 Q150 140 166 162 Q147 172 137 159 M201 162 Q219 140 231 159 Q222 172 201 162"/></clipPath>
+ <clipPath id="irises"><circle cx="151.2" cy="159.7" r="7.1"/><circle cx="216.5" cy="160" r="7.1"/></clipPath>
+ <radialGradient id="sclera"><stop stop-color="#f8d7b7"/><stop offset="1" stop-color="#c18161"/></radialGradient></defs>
+ <g clip-path="url(#owlFrame)">${face}
+ ${closed?'':`<g clip-path="url(#lids)">
+ <ellipse cx="151" cy="160" rx="15" ry="9" fill="url(#sclera)"/>
+ <ellipse cx="216.5" cy="160" rx="15" ry="9" fill="url(#sclera)"/>
+ <g transform="translate(0 -5.2)"><g clip-path="url(#irises)">${face}</g></g></g>`}
+ </g></svg>`
+}
 function illustrate(id,t){
+ if(id===4)return owl(main.querySelector('#demo'),t)
  if(id===23)return balloon(main.querySelector('#demo'),t)
  if(id===79)return machine(main.querySelector('#demo'),t)
  const el=main.querySelector('#demo'),[s,f,w,h,mirror]=pose(id,t),key=[s,f,mirror].join('/')
