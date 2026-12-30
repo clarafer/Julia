@@ -390,7 +390,7 @@ function start(t){
  day=today();if(!due(t,day))return settings()
  mode=t;sessionIndex=t?nightIndex(day):0;sessionSong=null
  active=t?nights[sessionIndex]:morning(day)
- pos=0;enableTicks();resetClock();paused=false;audio.volume=.28;draw();play();wake()
+ pos=0;enableTicks();resetClock();paused=false;audio.volume=.25;draw();play();wake()
 }
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
 function motion(i,t){
