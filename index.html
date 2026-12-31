@@ -95,6 +95,27 @@ main.session.player h1{font-size:clamp(21px,min(7.5vw,4.2vh),35px);line-height:1
  .session .controls button{height:50px;width:50px}
 }
 #group,#which{display:block;width:100%;padding:14px 8px;font:inherit;color:inherit;background:#fffcf3;border:1px solid #ad8063;border-radius:12px;margin:6px 0 24px}
+.juliaCat{display:block;aspect-ratio:1;width:100%;margin:auto;padding:0;min-height:0;background:transparent url(anim/julia-dia.webp) 0 0/400% 400% no-repeat;clip-path:inset(1% round 8%);mix-blend-mode:normal}
+.juliaCat.midnight{background-image:url(anim/julia-sono.webp);background-size:300% 300%;mix-blend-mode:normal;mask-image:radial-gradient(ellipse,#000 61%,transparent 77%)}
+.hello{display:flex;align-items:center;justify-content:center;gap:4%;padding:6px 0}
+.hello .juliaCat{width:24%;margin:0;flex-shrink:0;border-radius:22%}
+.hello h1{margin:0;font-size:clamp(23px,7vw,34px)}
+.hello p{margin:2px 0;font-size:16px;text-wrap:balance}
+.catEnd .juliaCat{width:min(78%,40svh);margin:8px auto}
+.catEnd h1{font-size:clamp(25px,7vw,34px);line-height:1.16;text-wrap:balance;margin:12px auto}
+.catLabel{font-weight:bold;letter-spacing:.08em;color:var(--red);margin-top:16px}
+.dark .catLabel{color:var(--gold)}
+.signature{font:italic 22px Georgia;margin-bottom:24px}
+.time{position:relative}
+.time .juliaCat{position:absolute;left:1%;top:50%;transform:translateY(-50%);width:min(15%,6.7vh);pointer-events:none}
+.time .juliaCat[hidden]{display:none}
+.session .time:has(.juliaCat:not([hidden])) b{font-size:min(7vw,4.2vh,34px)}
+.catEnd .bar{margin:0 12% 8px}
+.catEnd .bar button{width:48px}
+@media(prefers-reduced-motion:no-preference){
+ .juliaCat.curl{animation:catNap 4s 3.4s ease-in-out infinite;transform-origin:center 85%}
+ @keyframes catNap{50%{transform:scaleY(1.025)}}
+}
 </style><main></main><dialog></dialog><audio loop preload="none"></audio><audio id="voz" preload="none"></audio>
 <script>
 const main=document.querySelector('main'),modal=document.querySelector('dialog'),audio=document.querySelector('audio');
@@ -345,15 +366,117 @@ function play(){
  }).catch(()=>{})
 }
 
-const say=['Eu já me espreguicei. E tu?','Hoje acordei com os bigodes no sítio.','A meio da semana já mereço outra sesta.','Cinco minutos? Demoro mais a lavar as patas.','Hoje até os bigodes dançam.','A minha agenda está cheia de sestas.','Vamos devagar. Ainda é domingo.']
+const dailyCats=[
+ [0,'Não és um bacalhau seco, hidrata-te'],
+ [1,'Não és um iogurte, a idade não te define'],
+ [2,'Quem tem 30 cremes só tem uma carteira magrinha'],
+ [3,'Um corpo saudável mantém uma pele saudável'],
+ [4,'Estás linda! És linda!'],
+ [5,'Wow hoje brilharás como o sol!'],
+ [1,'Óleos essenciais são ótimos para a pele'],
+ [6,'Comida processada faz mal à pele'],
+ [3,'Dança, ri, canta! Usa esse sorriso!'],
+ [4,'Se não gostares de ti, quem gostará?']
+]
+const returns=[
+ [5,'Andaste a fazer festas a outro gato?'],
+ [2,'Não estava à tua espera. Estava só aqui sentada.'],
+ [4,'Tive saudades. Pronto, já disse.'],
+ [1,'Voltaste! Vou fingir que não reparei.']
+]
+const awards={
+ 30:[7,'BOA! Aposto que já notas diferenças!'],
+ 90:[4,'Finalmente alguém que se lembra de te mimar todos os dias. TU!'],
+ 180:[5,'Meio ano a cuidar de ti. És uma prioridade!'],
+ 365:[4,'365 dias de miminhos! Que sorte a tua teres-te a ti!']
+}
+const goodnight=[-1,'Dorme bem, princesa!']
+function dailyCat(n){
+ if(data.catDay!==n||!dailyCats[data.catChoice]){
+  let bag=data.catBag||[]
+  if(!bag.length)bag=dailyCats.map((_,i)=>i)
+  const choices=bag.filter(i=>i!==data.catChoice)
+  const pick=choices.length?choices:bag
+  data.catChoice=pick[Math.floor(Math.random()*pick.length)]
+  data.catBag=bag.filter(i=>i!==data.catChoice)
+  data.catDay=n;save()
+ }
+ return dailyCats[data.catChoice]
+}
+function returned(n){
+ const last=Math.max(-Infinity,...data.done[0],...data.done[1])
+ if(!Number.isFinite(last)||last>=n-1)return
+ if(data.catReturn!==last){data.catReturn=last;data.catLine=((data.catLine??-1)+1)%returns.length;save()}
+ return returns[data.catLine]
+}
+const purr=new Audio('anim/ronronar.mp3')
+purr.preload='auto'
+let purrDelay
+function hush(){clearTimeout(purrDelay);purr.pause()}
+function pet(soft=false){
+ hush()
+ if(document.hidden)return
+ purr.volume=soft ? .38 : .68;purr.currentTime=0
+ purr.play().catch(()=>{})
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()})
+function cat(pose,extra='',action='pet()'){
+ const tag=action?'button':'span'
+ return '<'+tag+' class="juliaCat '+extra+(pose<0?' midnight':'')+'" data-pose="'+pose+'" '+(action?'aria-label="Fazer festas à Júlia" onclick="'+action+'"':'aria-hidden="true"')+'></'+tag+'>'
+}
+const stillCat=matchMedia('(prefers-reduced-motion: reduce)')
+function frameCat(el){
+ const pose=Number(el.dataset.pose),night=pose<0,cols=night?3:4
+ const t=(performance.now()-(el.born??=performance.now()))/1000
+ let f
+ if(night){
+  if(el.classList.contains('curl')) f=stillCat.matches?8:[0,1,1,2,3,4,5,6,7,8][Math.min(9,Math.floor(t/.37))]
+  else f=stillCat.matches?8:t<.6?0:t<1.6?1:8
+ }else{
+  const beat=pose===5?t%3.2>2.65:pose===7?t%4<1.8:Math.floor(t/.75)%2
+  f=pose*2+Number(!stillCat.matches&&beat)
+ }
+ if(el.frame!==f){el.frame=f;el.style.backgroundPosition=(f%cols)*100/(cols-1)+'% '+Math.floor(f/cols)*100/(cols-1)+'%'}
+}
+function catsOnPage(){
+ const cats=main.querySelectorAll('.juliaCat')
+ cats.forEach(frameCat)
+ clearInterval(catsOnPage.timer)
+ if(cats.length&&!stillCat.matches)catsOnPage.timer=setInterval(()=>cats.forEach(frameCat),110)
+}
+function greeting(n){
+ const hour=new Date().getHours(),late=hour>=19||hour<5,back=returned(n)
+ const pose=back?back[0]:late?-1:7
+ return '<div class="hello">'+cat(pose)+'<div><h1>'+(late?'Boa noite!':done(0,n)?'Miminho feito!':hour>=12?'Boa tarde!':'Bom dia!')+'</h1><p>'+(back?'«'+back[1]+'»':late?'Hora de abrandar.':done(0,n)?'A Júlia aprova. Agora, uma sesta?':'Um miminho por dia.')+'</p></div></div>'
+}
+function catResult([pose,line],label,buttons,auto=false){
+ hush()
+ const night=pose<0
+ main.className='player pad catEnd'+(night?' dark':'')
+ main.innerHTML='<div><div class="catLabel">'+label+'</div>'+cat(pose,night?'curl':'')+'<h1>'+line+'</h1><p class="signature">— Júlia</p>'+buttons+'</div>'
+ catsOnPage();scrollTo(0,0)
+ if(night&&auto)purrDelay=setTimeout(()=>pet(true),3300)
+}
+function completedCat(repeat){
+ const count=streak(mode,day).cur
+ const prize=!mode&&awards[count]
+ const label=prize?count+' dias seguidos!':(mode?'Boa noite':'Treino feito')+' · '+count+(mode?(count===1?' noite':' noites'):(count===1?' dia':' dias'))
+ catResult(mode?goodnight:prize||dailyCat(day),label,
+ (repeat?'<p>Esta sessão já contava para hoje.</p>':'')+'<button class="primary" onclick="show(2)">Os meus miminhos</button><button onclick="show(0)">Voltar ao início</button>',!!mode)
+}
+const samples=[...dailyCats,...returns,...Object.values(awards),goodnight]
+function previewCat(i){
+ const name=i<10?'De manhã':i<14?'No regresso':i<18?['1 mês','3 meses','6 meses','1 ano'][i-14]:'À noite'
+ catResult(samples[i],name,'<div class="bar">'+btn('back','Anterior','previewCat('+((i+18)%19)+')')+'<strong>'+(i+1)+' / 19</strong>'+btn('next','Seguinte','previewCat('+((i+1)%19)+')')+'</div><button class="primary" onclick="pet()">Fazer festas à Júlia</button><button onclick="previewCat(18)">Boa noite</button> · <button onclick="reviewList()">Voltar</button>',true)
+}
 let page=0,stamp=today(),offset=0,which=0,selection=[],active=null
 const bar=()=>'<div class="bar">'+btn('back','Voltar','show(0)')+'<div class="brand"></div><span style="width:47px"></span></div>'
-function show(p){page=p;stamp=today();main.className='';let s=p==0?home():bar()+'<section class="pad">'+(historyView())+'</section>';main.innerHTML=(volatile?'<div class="notice">Neste navegador, o progresso só dura até fechares esta página.</div>':'')+s+'<nav>'+[0,2].map(i=>'<button class="'+(p==i?'red':'')+'" onclick="offset=0;show('+i+')">'+icon(['sun','book','calendar'][i])+(i?'Os meus miminhos':'Hoje')+'</button>').join('')+'</nav>';window.refreshJuliaInstall();window.scrollTo(0,0)}
+function show(p){hush();page=p;stamp=today();main.className='';let s=p==0?home():bar()+'<section class="pad">'+(historyView())+'</section>';main.innerHTML=(volatile?'<div class="notice">Neste navegador, o progresso só dura até fechares esta página.</div>':'')+s+'<nav>'+[0,2].map(i=>'<button class="'+(p==i?'red':'')+'" onclick="offset=0;show('+i+')">'+icon(['sun','book','calendar'][i])+(i?'Os meus miminhos':'Hoje')+'</button>').join('')+'</nav>';catsOnPage();window.refreshJuliaInstall();window.scrollTo(0,0)}
 function nightLength(n){
  const extra=nights[nightIndex(n)].length*5
  return (10+Math.floor(extra/60))+' min'+(extra%60?' '+extra%60+' s':'')
 }
-function home(){let n=today(),p=plan(n),night=due(1,n),a=streak(0).cur,b=streak(1).cur;return '<div class="cover" role="img" aria-label="Clara, Júlia"></div><section class="pad"><h1>'+(done(0,n)?'Miminho feito!':'Bom dia!')+'</h1><p>'+(done(0,n)?'A Júlia aprova. Agora, uma sesta?':'Um miminho por dia.')+'</p><button class="primary" onclick="start(0)">'+icon(done(0,n)?'check':'play')+(done(0,n)?' Repetir treino':' Começar · 5 min 50 s')+'</button><button class="nightcard" onclick="'+(night?'start(1)':'settings()')+'"><span><strong class="serif">'+(done(1,n)?'Noite concluída':night?'Começar acupressão':'Acupressão à noite')+'</strong><small>'+(night?'Noite '+(nightIndex(n)+1)+' · '+nightLength(n)+'<br>'+themes[nightIndex(n)]:p.length?p.map(i=>days[i]).join(' · '):'Escolher noites')+'</small></span><i class="sleep"></i></button><button class="stats" onclick="show(2)"><span>'+icon('sun')+' <b>'+a+'</b> '+(a==1?'dia':'dias')+'</span><span>'+icon('moon')+' <b>'+b+'</b> '+(b==1?'noite':'noites')+'</span>'+icon('next')+'</button><button class="link" onclick="settings()">Escolher noites</button><button id="install" hidden>Instalar a Júlia</button><small id="installStatus" role="status" hidden></small></section>'}
+function home(){let n=today(),p=plan(n),night=due(1,n),a=streak(0).cur,b=streak(1).cur;return '<div class="cover" role="img" aria-label="Clara, Júlia"></div><section class="pad">'+greeting(n)+'<button class="primary" onclick="start(0)">'+icon(done(0,n)?'check':'play')+(done(0,n)?' Repetir treino':' Começar · 5 min 50 s')+'</button><button class="nightcard" onclick="'+(night?'start(1)':'settings()')+'"><span><strong class="serif">'+(done(1,n)?'Noite concluída':night?'Começar acupressão':'Acupressão à noite')+'</strong><small>'+(night?'Noite '+(nightIndex(n)+1)+' · '+nightLength(n)+'<br>'+themes[nightIndex(n)]:p.length?p.map(i=>days[i]).join(' · '):'Escolher noites')+'</small></span><i class="sleep"></i></button><button class="stats" onclick="show(2)"><span>'+icon('sun')+' <b>'+a+'</b> '+(a==1?'dia':'dias')+'</span><span>'+icon('moon')+' <b>'+b+'</b> '+(b==1?'noite':'noites')+'</span>'+icon('next')+'</button><button class="link" onclick="settings()">Escolher noites</button><button id="install" hidden>Instalar a Júlia</button><small id="installStatus" role="status" hidden></small></section>'}
 function settings(){selection=plan(today()).slice();renderDays();modal.showModal()}
 function renderDays(){
  modal.innerHTML='<h2>As minhas noites</h2><p>Toca em cada noite para a marcar ou desmarcar.</p><div class="week">'+days.map((d,i)=>'<button aria-label="'+full[i]+'" aria-pressed="'+selection.includes(i)+'" onclick="toggleDay('+i+')">'+icon(selection.includes(i)?'check':'moon')+d+'</button>').join('')+'</div><button class="link" onclick="selection=selection.length===7?[]:[0,1,2,3,4,5,6];renderDays()">'+(selection.length===7?'Desmarcar todas':'Marcar todas')+'</button><button class="primary" onclick="setplan(selection);modal.close();show(page)">Guardar noites</button><button onclick="modal.close()">Cancelar</button>'
@@ -367,7 +490,7 @@ function toggleDay(i){
 }
 function historyView(){let n=today(),now=dt(n),m=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+offset,1)),a=m.getTime()/86400000,title=m.toLocaleDateString('pt-PT',{month:'long',year:'numeric',timeZone:'UTC'});let grid=days.map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(dow(a))
 for(let i=a;dt(i).getUTCMonth()==m.getUTCMonth();i++){grid+='<div class="'+(n==i?'today':'')+'">'+dt(i).getUTCDate()+'<small>'+(done(0,i)?'<b class="red">☀</b>':'')+(done(1,i)?'🌙':due(1,i)?'☾':'')+'</small></div>'}
-return '<h1>Os meus miminhos</h1><p>Sequências atuais</p><div class="record">'+[0,1].map(t=>{let s=streak(t);return '<div>'+icon(t?'moon':'sun')+' '+(t?'Noites':'Dias')+'<b>'+s.cur+'</b>Recorde · '+s.best+'</div>'}).join('')+'</div><div class="panel"><div class="bar">'+btn('back','Mês anterior','offset--;show(2)')+'<strong>'+title+'</strong>'+btn('next','Mês seguinte','offset++;show(2)')+'</div><div class="grid">'+grid+'</div><small>☀ Treino feito　🌙 Noite feita　☾ Prevista</small></div><p><small>Conta um treino completo por dia. À noite, só contam as datas marcadas. Uma falta reinicia apenas essa sequência. Tens até ao fim do dia para a manter.</small></p><button class="primary" onclick="settings()">Escolher noites</button><div class="julia"></div><p class="tip">«'+say[dow(n)]+'»</p><small>Progresso guardado neste dispositivo.</small>'}
+return '<h1>Os meus miminhos</h1><p>Sequências atuais</p><div class="record">'+[0,1].map(t=>{let s=streak(t);return '<div>'+icon(t?'moon':'sun')+' '+(t?'Noites':'Dias')+'<b>'+s.cur+'</b>Recorde · '+s.best+'</div>'}).join('')+'</div><div class="panel"><div class="bar">'+btn('back','Mês anterior','offset--;show(2)')+'<strong>'+title+'</strong>'+btn('next','Mês seguinte','offset++;show(2)')+'</div><div class="grid">'+grid+'</div><small>☀ Treino feito　🌙 Noite feita　☾ Prevista</small></div><p><small>Conta um treino completo por dia. À noite, só contam as datas marcadas. Uma falta reinicia apenas essa sequência. Tens até ao fim do dia para a manter.</small></p><button class="primary" onclick="settings()">Escolher noites</button><div style="width:39%;margin:auto">'+cat(Math.min(7,Math.floor(streak(0).cur/3)%8))+'</div><small>Progresso guardado neste dispositivo.</small>'}
 let lock,paused=false,elapsed=0,last=0,mode=0,pos=0,step=0,day=0
 function nightIndex(n){
  // Count scheduled evenings once, even across changes of plan.
@@ -407,7 +530,7 @@ function advanceClock(dt){
  if(n>0&&n<=3&&n<before)tick()
 }
 function resetClock(){elapsed=0;prep=5}
-function start(t){
+function start(t){hush();
  day=today();if(!due(t,day))return settings()
  mode=t;sessionIndex=t?nightIndex(day):0;sessionSong=null
  active=t?nights[sessionIndex]:morning(day)
@@ -863,6 +986,7 @@ function prepareNightImage(){
  if(next){const preload=new Image();preload.src='anim/'+nightView(next.id)[0]+'.webp'}
 }
 function draw(announce=true){
+ clearInterval(catsOnPage.timer)
  waitingPhoto=null
  if(!mode){let s=slots[active[pos+1]?.[3].id]?.[0];if(s!=null){let img=new Image();img.src='anim/'+s+'.webp'}}
 
@@ -871,7 +995,7 @@ function draw(announce=true){
  phase=mode?(elapsed>=step/2?5:0):Math.floor(elapsed/(item.id===79?15:10))
  main.className='player session'+(mode?' dark':'')
  const goal=mode?item.objetivo:approvedGoals['day'+item.id]
- main.innerHTML='<div class="bar">'+btn('back','Sair do treino','askExit()')+'<div class="brand"></div><button class="music" onclick="toggleMusic()"></button></div><div class="track"><i></i></div><div class="heading"><h1>'+title+'</h1>'+(goal?'<small>'+goal+'</small>':'')+(mode&&item.warning?'<small class="caution">'+item.warning+'</small>':'')+'<button class="repeatVoice" hidden onclick="speak()">Ouvir instrução</button></div><div id="demo" aria-label="Demonstração de '+title+'" role="img"></div><div class="time"><b></b></div><div class="controls">'+btn('back','Anterior','move(-1)')+btn(paused?'play':'pause',paused?'Continuar':'Pausa','togglePause()','round')+btn('next','Seguinte','move(1)')+'</div>'
+ main.innerHTML='<div class="bar">'+btn('back','Sair do treino','askExit()')+'<div class="brand"></div><button class="music" onclick="toggleMusic()"></button></div><div class="track"><i></i></div><div class="heading"><h1>'+title+'</h1>'+(goal?'<small>'+goal+'</small>':'')+(mode&&item.warning?'<small class="caution">'+item.warning+'</small>':'')+'<button class="repeatVoice" hidden onclick="speak()">Ouvir instrução</button></div><div id="demo" aria-label="Demonstração de '+title+'" role="img"></div><div class="time">'+(prep?cat(mode?-1:(pos+day)%8,'',''):'')+'<b></b></div><div class="controls">'+btn('back','Anterior','move(-1)')+btn(paused?'play':'pause',paused?'Continuar':'Pausa','togglePause()','round')+btn('next','Seguinte','move(1)')+'</div>'
  if(reviewing){
   const replay=main.querySelector('.music')
   replay.setAttribute('aria-label','Repetir exercício')
@@ -889,6 +1013,8 @@ function paint(){
  if(!mode&&active[pos][3].id===79&&phase===0&&elapsed>=15){phase=1;speak()}
  else if(!mode&&active[pos][3]?.etapas&&phase!==Math.floor(elapsed/10)){phase=Math.floor(elapsed/10);speak()}
  let s=Math.max(0,Math.ceil(step-elapsed)),q=elapsed/step
+ const little=main.querySelector('.time .juliaCat')
+ if(little){if(!prep)little.remove();else if(!paused)frameCat(little)}
  main.querySelector('.time b').textContent=waitingPhoto?'A carregar…':prep?'Prepara-te · '+Math.ceil(prep):[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
  main.querySelector('.track i').style.width=reviewing?100*q+'%':100*(active.slice(0,pos).reduce((a,_,k)=>a+durationAt(k),0)+elapsed)/(mode?600:300)+'%'
  if(!mode&&!marks[active[pos][3].id])illustrate(active[pos][3].id,elapsed)
@@ -907,12 +1033,13 @@ let completed=new Set
 function move(d){if(pos+d<0||pos+d>=active.length)return;pos+=d;resetClock();if(paused){stopVoice();pendingVoice=speak}draw()}
 function askExit(){if(reviewing){end();reviewList();return}if(!paused)togglePause();modal.innerHTML='<h2>Fazer uma pausa?</h2><p>Se saíres agora, este treino não conta para a sequência.</p><button class="primary" onclick="modal.close();togglePause()">Continuar</button><button onclick="modal.close();end();show(0)">Sair do treino</button>';modal.showModal()}
 function end(){waitingPhoto=null;active=null;completed.clear();silence();lock?.release()}
-function nextStep(){if(reviewing){if(pos+1<active.length)move(1);else{end();reviewList()}return}completed.add(pos);if(completed.size<active.length){let next=active.findIndex((_,i)=>i>pos&&!completed.has(i));pos=next>=0?next:active.findIndex((_,i)=>!completed.has(i));resetClock();draw();return}let repeat=done(mode,day);finish(mode,day);end();main.className=mode?'dark player pad':'player pad';main.innerHTML='<div><div class="julia" style="'+(mode?'':'background:url(images/clara.webp) center/cover;border-radius:50%;mix-blend-mode:normal;width:75%')+'"></div><h1>'+(mode?'Boa noite!':'Treino feito!')+'</h1><p class="tip">«'+(mode?'Pronto. Já podes desligar o telemóvel. Estamos a tentar dormir.':'Feito! Agora já posso fazer caretas à vontade.')+'»<br>— '+(mode?'Júlia':'Clara')+'</p><h2>Sequência · '+streak(mode).cur+'</h2><p>'+(repeat?'Esta sessão já contava para hoje.':'Mais um miminho para ti.')+'</p><button class="primary" onclick="show(2)">Os meus miminhos</button><button onclick="show(0)">Voltar ao início</button></div>'}
+function nextStep(){if(reviewing){if(pos+1<active.length)move(1);else{end();reviewList()}return}completed.add(pos);if(completed.size<active.length){let next=active.findIndex((_,i)=>i>pos&&!completed.has(i));pos=next>=0?next:active.findIndex((_,i)=>!completed.has(i));resetClock();draw();return}let repeat=done(mode,day);finish(mode,day);end();completedCat(repeat)}
 setInterval(()=>{if(!active){if(!reviewing&&stamp!=today()&&!modal.open)show(page);return}if(paused||waitingPhoto)return;let now=performance.now();advanceClock((now-last)/1000);last=now;if(elapsed>=step)nextStep();else paint()},80)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active&&!paused)togglePause()})
 const groups=[D,...nights.map(n=>n.filter((e,i)=>n.findIndex(a=>a[3].id===e[3].id)===i))]
 let group=0
 function reviewList(){
+ hush();clearInterval(catsOnPage.timer)
  main.className='pad'
  main.innerHTML=`<div class="bar" style="justify-content:center;margin:18px auto"><div class="brand"></div></div><h1>Ver e ouvir</h1>
  <p>Sem música e sem contar para a tua sequência.</p>
@@ -922,12 +1049,12 @@ function reviewList(){
  ${groups[group].map((e,i)=>`<option value="${i}" ${i===pos?'selected':''}>${group?i+1:e[3].id} · ${e[0]}</option>`).join('')}</select></label>
  <button class="primary" onclick="reviewStart()">Ver e ouvir</button>
  <p>A seguir passa ao próximo exercício. Usa ↻ para repetir ou a seta do topo para voltar à lista.</p>
- <a href="./" style="color:inherit">Voltar à Júlia</a>`
+ <button class="link" onclick="previewCat(0)">Ver a Júlia</button><br><a href="./" style="color:inherit">Voltar à Júlia</a>`
  scrollTo(0,0)
 }
 function reviewStart(){
  mode=group?1:0;sessionIndex=Math.max(0,group-1);active=groups[group]
  enableTicks();resetClock();paused=false;draw();wake()
 }
-if(reviewing){pos=Math.max(0,D.findIndex(e=>e[3].id===Number(reviewParam)));reviewList()}else show(0)
+if(reviewParam==="julia")previewCat(0);else if(reviewing){pos=Math.max(0,D.findIndex(e=>e[3].id===Number(reviewParam)));reviewList()}else show(0)
 </script></html>
