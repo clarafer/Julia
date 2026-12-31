@@ -168,9 +168,12 @@ const photoViews={
  KI3:['tornozelo',0],KI7:['tornozelo',0],KI1:['tornozelo',1],SP6:['tornozelo',0],
  LI11:['cotovelo'],LR3:['pe',0],Anmian:['pe',1],PC6:['noite1',null],GV26:['noite0']
 }
+function nightView(id){
+ return photoViews[id]|| (marks[id]?['noite0']:id==='GV20'?['noite2',0]:id==='CV17'?['noite2',1]:['noite1',null])
+}
 function nightPhoto(e,dot){
  const id=e.id
- const [name,panel]=photoViews[id]|| (marks[id]?['noite0']:id==='GV20'?['noite2',0]:id==='CV17'?['noite2',1]:['noite1',null])
+ const [name,panel]=nightView(id)
  const hand=panel===null,wide=typeof panel==='number',flip=e.left||(e.swap&&elapsed>=step/2)
  const size=wide?887:1254
  const span=hand?(id==='PC6'?620:900):size,scale=420/span
@@ -379,7 +382,7 @@ function nightIndex(n){
 }
 let sessionIndex=0
 const reviewParam=new URLSearchParams(location.search).get('rever'), reviewing=reviewParam!==null
-let prep=0, ctx
+let prep=0, ctx, waitingPhoto=null
 function enableTicks(){
  try{
   ctx??=new (window.AudioContext||window.webkitAudioContext)()
@@ -397,6 +400,7 @@ function tick(){
  o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+.06)
 }
 function advanceClock(dt){
+ if(waitingPhoto)return
  const before=Math.ceil(prep),used=Math.min(prep,dt)
  prep-=used;elapsed+=dt-used
  const n=Math.ceil(prep)
@@ -842,7 +846,24 @@ function illustrate(id,t){
  el.innerHTML='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="frame"><rect x="1" y="1" width="98" height="98" rx="6"/></clipPath></defs><g clip-path="url(#frame)"><g transform="'+(mirror?'translate(100 0) scale(-1 1)':'translate(0 0)')+'"><image href="anim/'+s+'.webp" width="'+100*w+'" height="'+100*h+'" x="'+(-x)+'" y="'+(-y)+'" preserveAspectRatio="none"/></g></g></svg>'
 }
 
+function prepareNightImage(){
+ const img=main.querySelector('#demo image')
+ waitingPhoto=img
+ img.addEventListener('load',()=>{
+  if(waitingPhoto!==img)return
+  waitingPhoto=null
+  last=performance.now()
+  paint()
+ },{once:true})
+ img.addEventListener('error',()=>{
+  if(waitingPhoto!==img)return
+  main.querySelector('.time b').innerHTML='<button onclick="draw(false)">Recarregar imagem</button>'
+ },{once:true})
+ const next=active[pos+1]?.[3]
+ if(next){const preload=new Image();preload.src='anim/'+nightView(next.id)[0]+'.webp'}
+}
 function draw(announce=true){
+ waitingPhoto=null
  if(!mode){let s=slots[active[pos+1]?.[3].id]?.[0];if(s!=null){let img=new Image();img.src='anim/'+s+'.webp'}}
 
  step=durationAt(pos);const item=active[pos][3];let fixed=mode||!!marks[item.id];
@@ -859,14 +880,16 @@ function draw(announce=true){
  }else updateMusic()
  main.querySelector('.controls button').disabled=pos==0
  main.querySelector('.controls button:last-child').disabled=pos==active.length-1
- if(fixed)main.querySelector('#demo').innerHTML=fixedPic(item,mode);last=performance.now();paint();if(announce)speak();scrollTo(0,0)
+ if(fixed)main.querySelector('#demo').innerHTML=fixedPic(item,mode)
+ if(mode&&prep>0)prepareNightImage()
+ last=performance.now();paint();if(announce)speak();scrollTo(0,0)
 }
 function paint(){
  if(mode&&active[pos][3].swap&&elapsed>=step/2&&phase<Math.floor(step/20)){phase=5;main.querySelector('#demo').innerHTML=fixedPic(active[pos][3],true);speak()}
  if(!mode&&active[pos][3].id===79&&phase===0&&elapsed>=15){phase=1;speak()}
  else if(!mode&&active[pos][3]?.etapas&&phase!==Math.floor(elapsed/10)){phase=Math.floor(elapsed/10);speak()}
  let s=Math.max(0,Math.ceil(step-elapsed)),q=elapsed/step
- main.querySelector('.time b').textContent=prep?'Prepara-te · '+Math.ceil(prep):[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
+ main.querySelector('.time b').textContent=waitingPhoto?'A carregar…':prep?'Prepara-te · '+Math.ceil(prep):[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
  main.querySelector('.track i').style.width=reviewing?100*q+'%':100*(active.slice(0,pos).reduce((a,_,k)=>a+durationAt(k),0)+elapsed)/(mode?600:300)+'%'
  if(!mode&&!marks[active[pos][3].id])illustrate(active[pos][3].id,elapsed)
 }
@@ -883,9 +906,9 @@ function togglePause(){
 let completed=new Set
 function move(d){if(pos+d<0||pos+d>=active.length)return;pos+=d;resetClock();if(paused){stopVoice();pendingVoice=speak}draw()}
 function askExit(){if(reviewing){end();reviewList();return}if(!paused)togglePause();modal.innerHTML='<h2>Fazer uma pausa?</h2><p>Se saíres agora, este treino não conta para a sequência.</p><button class="primary" onclick="modal.close();togglePause()">Continuar</button><button onclick="modal.close();end();show(0)">Sair do treino</button>';modal.showModal()}
-function end(){active=null;completed.clear();silence();lock?.release()}
+function end(){waitingPhoto=null;active=null;completed.clear();silence();lock?.release()}
 function nextStep(){if(reviewing){if(pos+1<active.length)move(1);else{end();reviewList()}return}completed.add(pos);if(completed.size<active.length){let next=active.findIndex((_,i)=>i>pos&&!completed.has(i));pos=next>=0?next:active.findIndex((_,i)=>!completed.has(i));resetClock();draw();return}let repeat=done(mode,day);finish(mode,day);end();main.className=mode?'dark player pad':'player pad';main.innerHTML='<div><div class="julia" style="'+(mode?'':'background:url(images/clara.webp) center/cover;border-radius:50%;mix-blend-mode:normal;width:75%')+'"></div><h1>'+(mode?'Boa noite!':'Treino feito!')+'</h1><p class="tip">«'+(mode?'Pronto. Já podes desligar o telemóvel. Estamos a tentar dormir.':'Feito! Agora já posso fazer caretas à vontade.')+'»<br>— '+(mode?'Júlia':'Clara')+'</p><h2>Sequência · '+streak(mode).cur+'</h2><p>'+(repeat?'Esta sessão já contava para hoje.':'Mais um miminho para ti.')+'</p><button class="primary" onclick="show(2)">Os meus miminhos</button><button onclick="show(0)">Voltar ao início</button></div>'}
-setInterval(()=>{if(!active){if(!reviewing&&stamp!=today()&&!modal.open)show(page);return}if(paused)return;let now=performance.now();advanceClock((now-last)/1000);last=now;if(elapsed>=step)nextStep();else paint()},80)
+setInterval(()=>{if(!active){if(!reviewing&&stamp!=today()&&!modal.open)show(page);return}if(paused||waitingPhoto)return;let now=performance.now();advanceClock((now-last)/1000);last=now;if(elapsed>=step)nextStep();else paint()},80)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active&&!paused)togglePause()})
 const groups=[D,...nights.map(n=>n.filter((e,i)=>n.findIndex(a=>a[3].id===e[3].id)===i))]
 let group=0
